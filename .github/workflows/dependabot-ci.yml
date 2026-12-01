@@ -60,6 +60,24 @@ jobs:
           pnpm --filter @keel/api-client typecheck
           cd apps/api && uv run mypy .
 
+      - name: merge_openapi.py produces the committed spec
+        working-directory: apps/api
+        run: |
+          uv run python ../../scripts/merge_openapi.py
+          git diff --exit-code -- ../../openapi.merged.json || {
+            echo "::error::openapi.merged.json is stale — run scripts/merge_openapi.py and commit the result.";
+            exit 1;
+          }
+        # Without this, a dependency bump that changes the generated spec
+        # (django-allauth 65.22.1 added three endpoints) auto-merges and
+        # breaks CI's `contracts` job on master instead of on its own PR.
+
+      - name: Regenerate the client and diff against what's committed
+        working-directory: packages/api-client
+        run: |
+          pnpm generate
+          git diff --exit-code -- src/generated
+
       - name: Build email templates
         run: pnpm --filter @keel/emails build
         # apps/api tests load packages/emails/dist, which is gitignored output.
