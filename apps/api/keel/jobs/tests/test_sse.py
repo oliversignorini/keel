@@ -79,7 +79,7 @@ async def test_first_event_reaches_the_client_in_under_one_second() -> None:
     assert response["X-Accel-Buffering"] == "no"
 
     response = cast(StreamingHttpResponse, response)
-    stream = cast(AsyncGenerator[bytes, None], response.streaming_content)
+    stream = cast(AsyncGenerator[bytes], response.streaming_content)
     first_chunk = await stream.__anext__()
     elapsed = time.perf_counter() - started
 
@@ -97,7 +97,7 @@ async def test_a_published_job_event_is_delivered_on_the_stream() -> None:
 
     response = await job_stream(request, organization.slug)
     response = cast(StreamingHttpResponse, response)
-    stream = cast(AsyncGenerator[bytes, None], response.streaming_content)
+    stream = cast(AsyncGenerator[bytes], response.streaming_content)
 
     await stream.__anext__()  # ": connected" — subscribe() has completed by now
 

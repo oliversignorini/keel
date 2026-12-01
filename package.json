@@ -1,10 +1,9 @@
 {
   "name": "keel",
   "private": true,
-  "packageManager": "pnpm@9.5.0",
-  "//pnpm.overrides": "Transitive security pins, each clears Dependabot alerts the parent has not bumped for: next=min patched; tinypool<=2.1.1 (via vitest 3); glob@10 (via react-email); next>postcss (next pins 8.4.31); rollup@3 (via @sentry/nextjs); toml (via remark-mdx-frontmatter). Drop an entry once the parent ships a fixed range.",
+  "packageManager": "pnpm@12.25.1",
   "engines": {
-    "node": ">=22"
+    "node": ">=26"
   },
   "scripts": {
     "dev": "turbo run dev",
@@ -26,18 +25,8 @@
     "bootstrap": "pnpm install --frozen-lockfile && uv sync --frozen --directory apps/api && pnpm --filter @keel/emails build && pnpm --filter web content:build"
   },
   "devDependencies": {
-    "prettier": "^3.9.10",
-    "railway": "^3.16.0",
-    "turbo": "^2.11.10"
-  },
-  "pnpm": {
-    "overrides": {
-      "next": "^15.5.29",
-      "tinypool": "^2.1.2",
-      "glob@10": "^10.5.0",
-      "next>postcss": "^8.5.18",
-      "rollup@3": "^3.30.0",
-      "toml": "^5.0.1"
-    }
+    "prettier": "^3.10.1",
+    "railway": "^3.20.1",
+    "turbo": "^2.11.13"
   }
 }

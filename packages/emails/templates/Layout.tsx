@@ -1,13 +1,4 @@
-import {
-  Body,
-  Container,
-  Head,
-  Heading,
-  Html,
-  Preview,
-  Section,
-  Text,
-} from "@react-email/components";
+import { Body, Container, Head, Heading, Html, Preview, Section, Text } from "react-email";
 import * as React from "react";
 
 export function Layout(props: { preview: string; heading: string; children: React.ReactNode }) {

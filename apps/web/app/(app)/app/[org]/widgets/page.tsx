@@ -75,7 +75,7 @@ export default function WidgetsPage() {
   const canManage = currentOrg?.permissions.includes(Perm.WIDGETS_MANAGE) ?? false;
   const createPerm = Perm.WIDGETS_MANAGE;
 
-  const columns = useMemo<ColumnDef<WidgetOut, unknown>[]>(
+  const columns = useMemo<ColumnDef<WidgetOut>[]>(
     () => [
       {
         accessorKey: "name",
@@ -129,7 +129,7 @@ export default function WidgetsPage() {
                   </DropdownMenuContent>
                 </DropdownMenu>
               ),
-            } satisfies ColumnDef<WidgetOut, unknown>,
+            } satisfies ColumnDef<WidgetOut>,
           ]
         : []),
     ],

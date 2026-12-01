@@ -15,7 +15,7 @@ import { expect, test } from "@playwright/test";
  * a pre-seeded fixture user, so this file is runnable standalone. Run
  * against the real lvh.me topology (playwright.cross-host.config.ts) —
  * these routes only exist behind app.<host> host-based routing
- * (middleware.ts), which the default single-host config can't reach.
+ * (proxy.ts), which the default single-host config can't reach.
  */
 
 const APEX = process.env.E2E_LVH_BASE_URL ?? "http://lvh.me:3000";

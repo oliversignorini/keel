@@ -68,34 +68,27 @@ const nextConfig: NextConfig = {
 // the marketing route group means dropping this wrapper too — see
 // docs/marketing-removal.md.
 //
-// withContentCollections returns a config object with several of
-// nextConfig's own keys silently absent rather than merged through —
-// verified directly: `headers` and `skipTrailingSlashRedirect` are both
-// `undefined` on its return value even when present on the object passed
-// in. Whatever it does internally, it isn't a full-config passthrough, so
-// those two are re-applied explicitly afterward rather than trusted to
-// have survived.
-const configWithContentCollections: NextConfig = {
-  ...withContentCollections(nextConfig),
-  headers: nextConfig.headers,
-  skipTrailingSlashRedirect: nextConfig.skipTrailingSlashRedirect,
-  // Same passthrough gap, found the same way: with these left to the
-  // wrapper, `next build` silently emits no .next/standalone at all and
-  // the container image has nothing to run.
-  output: nextConfig.output,
-  outputFileTracingRoot: nextConfig.outputFileTracingRoot,
-};
+// withContentCollections is async (it returns a Promise<NextConfig>), so
+// this has to be awaited: spreading the promise itself produced a config
+// with every one of nextConfig's keys missing, which is what the
+// re-application of `headers`, `output` and friends here used to work
+// around.
+// An async default export, not a top-level `await`: Next compiles this
+// file to CommonJS, where top-level await is a hard error.
+const loadConfig = async (): Promise<NextConfig> => withContentCollections(nextConfig);
 
 // Source-map upload needs SENTRY_AUTH_TOKEN/SENTRY_ORG/SENTRY_PROJECT —
 // none exist for this project (.env.example). withSentryConfig degrades
 // gracefully without them: the build still succeeds, just without
 // resolved stack frames in Sentry — it does not fail the build or
 // require credentials to exist.
-export default withSentryConfig(configWithContentCollections, {
-  org: process.env.SENTRY_ORG,
-  project: process.env.SENTRY_PROJECT,
-  authToken: process.env.SENTRY_AUTH_TOKEN,
-  silent: true,
-  widenClientFileUpload: true,
-  bundleSizeOptimizations: { excludeDebugStatements: true },
-});
+export default async function config(): Promise<NextConfig> {
+  return withSentryConfig(await loadConfig(), {
+    org: process.env.SENTRY_ORG,
+    project: process.env.SENTRY_PROJECT,
+    authToken: process.env.SENTRY_AUTH_TOKEN,
+    silent: true,
+    widenClientFileUpload: true,
+    bundleSizeOptimizations: { excludeDebugStatements: true },
+  });
+}

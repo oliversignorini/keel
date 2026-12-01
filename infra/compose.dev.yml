@@ -8,7 +8,7 @@ name: keel-${KEEL_COMPOSE_SUFFIX:-dev}
 
 services:
   postgres:
-    image: pgvector/pgvector:pg17
+    image: pgvector/pgvector:pg19
     restart: unless-stopped
     environment:
       POSTGRES_DB: keel
@@ -23,7 +23,11 @@ services:
       # Phase 0 report for the full story.
       - "${PG_PORT:-5433}:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      # Postgres 18+ moved PGDATA into a major-version subdirectory, so the
+      # mount is the parent now: a volume at .../data is ignored and the
+      # container exits. An existing pg17 volume cannot be reused across
+      # this change — dump and restore, or `pnpm env:reset` in dev.
+      - postgres_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U keel -d keel"]
       interval: 5s
@@ -63,7 +67,7 @@ services:
   # speaks the same S3 API R2 does, so keel.files.r2_client
   # needs no dev-only branch — only the endpoint URL differs from prod.
   minio:
-    image: minio/minio:latest
+    image: cgr.dev/chainguard/minio:latest
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:

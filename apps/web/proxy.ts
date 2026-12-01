@@ -3,23 +3,24 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE_NAME, resolveGuardRedirect } from "./lib/auth/route-guard";
 import { isAppHost, toApexHost, toAppHost } from "./lib/host";
 
-// This middleware is a redirect convenience, not the enforcement point —
+// This proxy (Next 16's renamed middleware) is a redirect convenience,
+// not the enforcement point —
 // the API is. It only checks whether
 // a session cookie is present, never whether that session is still valid,
 // because the cookie is HttpOnly and its validity can only be decided by
 // Django. A visitor who clears cookies mid-session, or whose session
 // expired server-side, still passes this check and must get a real 401
 // from the API — every page under /app and /account has to handle that
-// itself rather than assuming middleware already enforced access.
+// itself rather than assuming the proxy already enforced access.
 //
 // Plan 6.A layers host-based routing on top: `app.*` serves the (app)
 // route group, the apex serves (marketing) and (auth). The file layout
 // under app/(app)/app/[org]/... doesn't change — only the app host's
 // *visible* URLs drop the /app segment, via an internal rewrite. Because
-// (auth) only exists on the apex, a redirect this middleware issues
+// (auth) only exists on the apex, a redirect this proxy issues
 // between the two hosts must be an absolute URL, or the browser just
 // requests a path that doesn't exist on its current host.
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   // request.nextUrl.host can't be trusted here — Next.js derives it from
   // the dev server's own bind address in some setups rather than the
   // incoming request, which would make every host-based decision below
@@ -36,7 +37,7 @@ export function middleware(request: NextRequest) {
   // but Next.js treats a real `app/_allauth` folder as an unrouted
   // "private folder" — so the actual handler lives at the routable
   // `/api/internal/allauth/…` and this rewrite is what keeps the two in
-  // sync. This has to be a middleware rewrite rather than a
+  // sync. This has to be a proxy rewrite rather than a
   // `next.config.ts` `rewrites()` entry: `withContentCollections` (see
   // that file) drops a `rewrites` key from the config object entirely,
   // so one declared there is silently never called.

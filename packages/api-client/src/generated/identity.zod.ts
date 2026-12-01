@@ -1526,6 +1526,7 @@ export const createUploadBodyContentTypeMax = 255;
 
 export const createUploadBodyFilenameMax = 255;
 
+export const createUploadBodySizeMin = 1;
 
 
 
@@ -1533,7 +1534,7 @@ export const CreateUploadBody = zod.object({
   "checksum_sha256": zod.string().min(createUploadBodyChecksumSha256Min).max(createUploadBodyChecksumSha256Max).regex(createUploadBodyChecksumSha256RegExp),
   "content_type": zod.string().max(createUploadBodyContentTypeMax),
   "filename": zod.string().max(createUploadBodyFilenameMax),
-  "size": zod.int().min(1)
+  "size": zod.int().min(createUploadBodySizeMin)
 })
 
 export const CreateUploadResponse = zod.object({
@@ -2112,13 +2113,14 @@ export const CreateWidgetParams = zod.object({
 })
 
 export const createWidgetBodyDescriptionDefault = ``;
+export const createWidgetBodyNameMin = 1;
 export const createWidgetBodyNameMax = 255;
 
 export const createWidgetBodyStatusDefault = ``;
 
 export const CreateWidgetBody = zod.object({
   "description": zod.string().default(createWidgetBodyDescriptionDefault),
-  "name": zod.string().min(1).max(createWidgetBodyNameMax),
+  "name": zod.string().min(createWidgetBodyNameMin).max(createWidgetBodyNameMax),
   "status": zod.string().default(createWidgetBodyStatusDefault)
 })
 
@@ -2171,13 +2173,14 @@ export const UpdateWidgetParams = zod.object({
   "id": zod.string()
 })
 
+export const updateWidgetBodyNameOneMin = 1;
 export const updateWidgetBodyNameOneMax = 255;
 
 
 
 export const UpdateWidgetBody = zod.object({
   "description": zod.union([zod.string(),zod.null()]).optional(),
-  "name": zod.union([zod.string().min(1).max(updateWidgetBodyNameOneMax),zod.null()]).optional(),
+  "name": zod.union([zod.string().min(updateWidgetBodyNameOneMin).max(updateWidgetBodyNameOneMax),zod.null()]).optional(),
   "status": zod.union([zod.string(),zod.null()]).optional()
 })
 

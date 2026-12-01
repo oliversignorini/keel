@@ -36,10 +36,10 @@ for _env_file in _ENV_CANDIDATES:
 # --- Version floor -----------------------------------------------------
 # A project that needs an older Django or Python is a fork, not a
 # configuration (PRD §8).
-if sys.version_info < (3, 12):  # noqa: UP036 - a floor assertion, not dead code
-    raise RuntimeError("Keel requires Python 3.12 or newer.")
-if django.VERSION < (6, 0):
-    raise RuntimeError("Keel requires Django 6.0 or newer.")
+if sys.version_info < (3, 14):  # noqa: UP036 - a floor assertion, not dead code
+    raise RuntimeError("Keel requires Python 3.14 or newer.")
+if django.VERSION < (6, 1):
+    raise RuntimeError("Keel requires Django 6.1 or newer.")
 
 SECRET_KEY = env("DJANGO_SECRET_KEY", default="insecure-dev-key-change-me")
 DEBUG = env("DJANGO_DEBUG")

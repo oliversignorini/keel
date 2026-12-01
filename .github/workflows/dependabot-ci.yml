@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PNPM_VERSION: "9.5.0"
-  NODE_VERSION: "22"
+  PNPM_VERSION: "12.25.1"
+  NODE_VERSION: "26"
 
 jobs:
   checks:
@@ -39,7 +39,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v7
+        uses: astral-sh/setup-uv@v10
         with:
           enable-cache: true
           cache-dependency-glob: apps/api/uv.lock
