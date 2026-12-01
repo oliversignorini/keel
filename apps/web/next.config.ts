@@ -25,6 +25,14 @@ const nextConfig: NextConfig = {
   // workspace package) — Next transpiles it as part of this app's build.
   transpilePackages: ["@keel/ui"],
 
+  // Dev only. Next 16 enforces what 15 only warned about: a dev request
+  // whose Origin isn't the dev server's own host is treated as
+  // cross-origin, its /_next assets and HMR socket are refused, and the
+  // page then never hydrates — forms fall back to a native GET. Every
+  // host in this project's dev and e2e setup is an lvh.me name
+  // (.env.example's "Subdomain routing"), so they have to be listed.
+  allowedDevOrigins: ["lvh.me", "*.lvh.me", "127.0.0.1"],
+
   // docs/adr/0002-auth-bff-shape.md: Django's own APPEND_SLASH redirects
   // `/api/v1/me` -> `/api/v1/me/`, and the generated client already
   // requests the trailing-slash form — but Next.js's own framework-level
