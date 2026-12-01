@@ -13,10 +13,6 @@ import * as zod from 'zod';
  * Used to remove an email address.
  * @summary Remove an email address
  */
-export const EmailRemoveHeader = zod.object({
-  "X-Session-Token": zod.string().optional().describe('Session token. Only needed when `client` is equal to `app`.\n')
-})
-
 export const EmailRemoveBody = zod.object({
   "email": zod.string().describe('The email address.\n')
 })
@@ -35,10 +31,6 @@ export const EmailRemoveResponse = zod.object({
  * Retrieves the list of email addresses of the account.
  * @summary List email addresses
  */
-export const EmailListHeader = zod.object({
-  "X-Session-Token": zod.string().optional().describe('Session token. Only needed when `client` is equal to `app`.\n')
-})
-
 export const EmailListResponse = zod.object({
   "data": zod.array(zod.object({
   "email": zod.string().describe('The email address.\n'),
@@ -54,10 +46,6 @@ export const EmailListResponse = zod.object({
  * can be marked as primary.
  * @summary Change primary email address
  */
-export const EmailRequestVerificationHeader = zod.object({
-  "X-Session-Token": zod.string().optional().describe('Session token. Only needed when `client` is equal to `app`.\n')
-})
-
 export const EmailRequestVerificationBody = zod.object({
   "email": zod.string().describe('An email address.\n'),
   "primary": zod.literal(true).describe('Primary flag.\n')
@@ -84,10 +72,6 @@ export const EmailRequestVerificationResponse = zod.object({
  * @summary Add/Change email address
 
  */
-export const EmailAddHeader = zod.object({
-  "X-Session-Token": zod.string().optional().describe('Session token. Only needed when `client` is equal to `app`.\n')
-})
-
 export const EmailAddBody = zod.object({
   "email": zod.string().describe('The email address.\n')
 })
@@ -108,10 +92,6 @@ export const EmailAddResponse = zod.object({
  * email will not be sent.
  * @summary Request email verification
  */
-export const EmailChangePrimaryHeader = zod.object({
-  "X-Session-Token": zod.string().optional().describe('Session token. Only needed when `client` is equal to `app`.\n')
-})
-
 export const EmailChangePrimaryBody = zod.object({
   "email": zod.string().describe('The email address.\n')
 })
@@ -128,10 +108,6 @@ export const EmailChangePrimaryResponse = zod.object({
  * that case, the current password is not required.
  * @summary Change password
  */
-export const AccountPasswordChangeHeader = zod.object({
-  "X-Session-Token": zod.string().optional().describe('Session token. Only needed when `client` is equal to `app`.\n')
-})
-
 export const AccountPasswordChangeBody = zod.object({
   "current_password": zod.string().optional().describe('The password.\n'),
   "new_password": zod.string().describe('The current password.\n')
@@ -145,10 +121,6 @@ export const AccountPasswordChangeResponse = zod.void()
  * endpoint returns a list of phone numbers, at most one entry is returned.
  * @summary Get the phone number
  */
-export const PhoneGetHeader = zod.object({
-  "X-Session-Token": zod.string().optional().describe('Session token. Only needed when `client` is equal to `app`.\n')
-})
-
 export const PhoneGetResponse = zod.object({
   "data": zod.array(zod.object({
   "phone": zod.string(),
@@ -172,10 +144,6 @@ export const PhoneGetResponse = zod.object({
  * @summary Change the phone number
 
  */
-export const PhoneChangeHeader = zod.object({
-  "X-Session-Token": zod.string().optional().describe('Session token. Only needed when `client` is equal to `app`.\n')
-})
-
 export const PhoneChangeBody = zod.object({
   "phone": zod.string()
 })
@@ -197,10 +165,6 @@ export const PhoneChangeResponse = zod.object({
  * @summary Disconnect a third-party provider account
 
  */
-export const ProvidersDisconnectHeader = zod.object({
-  "X-Session-Token": zod.string().optional().describe('Session token. Only needed when `client` is equal to `app`.\n')
-})
-
 export const ProvidersDisconnectBody = zod.object({
   "account": zod.string().describe('The provider specific account ID.\n'),
   "provider": zod.string().describe('The provider ID.\n')
@@ -225,10 +189,6 @@ export const ProvidersDisconnectResponse = zod.object({
 /**
  * @summary List the connected third-party provider accounts
  */
-export const ProvidersListHeader = zod.object({
-  "X-Session-Token": zod.string().optional().describe('Session token. Only needed when `client` is equal to `app`.\n')
-})
-
 export const ProvidersListResponse = zod.object({
   "data": zod.array(zod.object({
   "display": zod.string().describe('A name derived from the third-party provider account data.\n'),
@@ -267,11 +227,13 @@ export const AuthCodeConfirmResponse = zod.object({
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "email": zod.string().describe('The email address.\n'),
-  "method": zod.enum(['code'])
+  "method": zod.enum(['code']),
+  "reauthenticated": zod.literal(true).optional()
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "method": zod.enum(['code']),
-  "phone": zod.string().describe('The phone number.\n')
+  "phone": zod.string().describe('The phone number.\n'),
+  "reauthenticated": zod.literal(true).optional()
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "method": zod.enum(['password']),
@@ -343,10 +305,6 @@ export const AuthEmailVerifyInfoResponse = zod.object({
  * `False`, a 401 is returned when verifying as part of login/signup.
  * @summary Verify an email
  */
-export const AuthEmailVerifyHeader = zod.object({
-  "X-Session-Token": zod.string().optional().describe('Session token. Only needed when `client` is equal to `app`.\n')
-})
-
 export const AuthEmailVerifyBody = zod.object({
   "key": zod.string().describe('The email verification key')
 })
@@ -365,11 +323,13 @@ export const AuthEmailVerifyResponse = zod.object({
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "email": zod.string().describe('The email address.\n'),
-  "method": zod.enum(['code'])
+  "method": zod.enum(['code']),
+  "reauthenticated": zod.literal(true).optional()
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "method": zod.enum(['code']),
-  "phone": zod.string().describe('The phone number.\n')
+  "phone": zod.string().describe('The phone number.\n'),
+  "reauthenticated": zod.literal(true).optional()
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "method": zod.enum(['password']),
@@ -407,10 +367,6 @@ export const AuthEmailVerifyResponse = zod.object({
  * Requires `ACCOUNT_EMAIL_VERIFICATION_SUPPORTS_RESEND = True`.
  * @summary Resend email verification code
  */
-export const AuthEmailVerifyResendHeader = zod.object({
-  "X-Session-Token": zod.string().optional().describe('Session token. Only needed when `client` is equal to `app`.\n')
-})
-
 export const AuthEmailVerifyResendResponse = zod.object({
   "status": zod.literal(200)
 })
@@ -444,11 +400,13 @@ export const AuthLoginResponse = zod.object({
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "email": zod.string().describe('The email address.\n'),
-  "method": zod.enum(['code'])
+  "method": zod.enum(['code']),
+  "reauthenticated": zod.literal(true).optional()
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "method": zod.enum(['code']),
-  "phone": zod.string().describe('The phone number.\n')
+  "phone": zod.string().describe('The phone number.\n'),
+  "reauthenticated": zod.literal(true).optional()
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "method": zod.enum(['password']),
@@ -558,11 +516,13 @@ export const AuthPasswordResetResponse = zod.object({
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "email": zod.string().describe('The email address.\n'),
-  "method": zod.enum(['code'])
+  "method": zod.enum(['code']),
+  "reauthenticated": zod.literal(true).optional()
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "method": zod.enum(['code']),
-  "phone": zod.string().describe('The phone number.\n')
+  "phone": zod.string().describe('The phone number.\n'),
+  "reauthenticated": zod.literal(true).optional()
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "method": zod.enum(['password']),
@@ -601,10 +561,6 @@ export const AuthPasswordResetResponse = zod.object({
  * verification was successful, yet, the user is still not signed in.
  * @summary Verify a phone number
  */
-export const AuthPhoneVerifyHeader = zod.object({
-  "X-Session-Token": zod.string().optional().describe('Session token. Only needed when `client` is equal to `app`.\n')
-})
-
 export const AuthPhoneVerifyBody = zod.object({
   "code": zod.string().describe('The phone verification code')
 })
@@ -623,11 +579,13 @@ export const AuthPhoneVerifyResponse = zod.object({
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "email": zod.string().describe('The email address.\n'),
-  "method": zod.enum(['code'])
+  "method": zod.enum(['code']),
+  "reauthenticated": zod.literal(true).optional()
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "method": zod.enum(['code']),
-  "phone": zod.string().describe('The phone number.\n')
+  "phone": zod.string().describe('The phone number.\n'),
+  "reauthenticated": zod.literal(true).optional()
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "method": zod.enum(['password']),
@@ -665,10 +623,6 @@ export const AuthPhoneVerifyResponse = zod.object({
  * Requires `ACCOUNT_PHONE_VERIFICATION_SUPPORTS_RESEND = True`.
  * @summary Resend phone number verification code
  */
-export const AuthPhoneVerifyResendHeader = zod.object({
-  "X-Session-Token": zod.string().optional().describe('Session token. Only needed when `client` is equal to `app`.\n')
-})
-
 export const AuthPhoneVerifyResendResponse = zod.object({
   "status": zod.literal(200)
 })
@@ -753,11 +707,13 @@ export const AuthProviderSignupResponse = zod.object({
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "email": zod.string().describe('The email address.\n'),
-  "method": zod.enum(['code'])
+  "method": zod.enum(['code']),
+  "reauthenticated": zod.literal(true).optional()
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "method": zod.enum(['code']),
-  "phone": zod.string().describe('The phone number.\n')
+  "phone": zod.string().describe('The phone number.\n'),
+  "reauthenticated": zod.literal(true).optional()
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "method": zod.enum(['password']),
@@ -799,10 +755,6 @@ export const AuthProviderSignupResponse = zod.object({
  * via this endpoint to authenticate on the server.
  * @summary Provider token
  */
-export const AuthProviderTokenHeader = zod.object({
-  "X-Session-Token": zod.string().optional().describe('Session token. Only needed when `client` is equal to `app`.\n')
-})
-
 export const AuthProviderTokenBody = zod.object({
   "process": zod.enum(['login', 'connect']).describe('The process to be executed when the user successfully\nauthenticates. When set to `login`, the user will be logged into the\naccount to which the provider account is connected, or if no such\naccount exists, a signup will occur. If set to `connect`, the provider\naccount will be connected to the list of provider accounts for the\ncurrently authenticated user.\n'),
   "provider": zod.string().describe('The provider ID.\n'),
@@ -827,11 +779,13 @@ export const AuthProviderTokenResponse = zod.object({
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "email": zod.string().describe('The email address.\n'),
-  "method": zod.enum(['code'])
+  "method": zod.enum(['code']),
+  "reauthenticated": zod.literal(true).optional()
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "method": zod.enum(['code']),
-  "phone": zod.string().describe('The phone number.\n')
+  "phone": zod.string().describe('The phone number.\n'),
+  "reauthenticated": zod.literal(true).optional()
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "method": zod.enum(['password']),
@@ -873,10 +827,6 @@ export const AuthProviderTokenResponse = zod.object({
  * password. This is the endpoint related towards that flow.
  * @summary Reauthenticate
  */
-export const AuthReauthenticateHeader = zod.object({
-  "X-Session-Token": zod.string().optional().describe('Session token. Only needed when `client` is equal to `app`.\n')
-})
-
 export const AuthReauthenticateBody = zod.object({
   "password": zod.string().describe('The password.\n')
 })
@@ -895,11 +845,13 @@ export const AuthReauthenticateResponse = zod.object({
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "email": zod.string().describe('The email address.\n'),
-  "method": zod.enum(['code'])
+  "method": zod.enum(['code']),
+  "reauthenticated": zod.literal(true).optional()
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "method": zod.enum(['code']),
-  "phone": zod.string().describe('The phone number.\n')
+  "phone": zod.string().describe('The phone number.\n'),
+  "reauthenticated": zod.literal(true).optional()
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "method": zod.enum(['password']),
@@ -933,13 +885,97 @@ export const AuthReauthenticateResponse = zod.object({
 
 
 /**
+ * Complete the pending `reauthenticate_by_code` flow using the code sent
+ * to the selected email address or phone number.
+ * @summary Confirm a reauthentication code
+ */
+export const AuthReauthenticateCodeConfirmBody = zod.object({
+  "code": zod.string().describe('An one-time code.\n')
+})
+
+export const AuthReauthenticateCodeConfirmResponse = zod.object({
+  "data": zod.object({
+  "methods": zod.array(zod.union([zod.object({
+  "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
+  "email": zod.string().optional().describe('The email address.\n'),
+  "method": zod.enum(['password']),
+  "username": zod.string().optional().describe('The username.\n')
+}),zod.object({
+  "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
+  "email": zod.string().describe('The email address.\n'),
+  "method": zod.enum(['password_reset'])
+}),zod.object({
+  "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
+  "email": zod.string().describe('The email address.\n'),
+  "method": zod.enum(['code']),
+  "reauthenticated": zod.literal(true).optional()
+}),zod.object({
+  "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
+  "method": zod.enum(['code']),
+  "phone": zod.string().describe('The phone number.\n'),
+  "reauthenticated": zod.literal(true).optional()
+}),zod.object({
+  "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
+  "method": zod.enum(['password']),
+  "reauthenticated": zod.literal(true)
+}),zod.object({
+  "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
+  "method": zod.enum(['socialaccount']),
+  "provider": zod.string().describe('The provider ID.\n'),
+  "uid": zod.string().describe('The provider specific account ID.\n')
+}),zod.object({
+  "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
+  "method": zod.enum(['mfa']),
+  "reauthenticated": zod.boolean().optional(),
+  "type": zod.enum(['recovery_codes', 'totp', 'webauthn']).describe('The type of authenticator.\n')
+})])).describe('A list of methods used to authenticate.\n'),
+  "user": zod.object({
+  "display": zod.string().describe('The display name for the user.'),
+  "email": zod.string().optional().describe('The email address.'),
+  "has_usable_password": zod.boolean().describe('Whether or not the account has a password set.'),
+  "id": zod.string().optional().describe('The user ID.')
+})
+}),
+  "meta": zod.object({
+  "access_token": zod.string().optional().describe('The access token (`app` clients only).\n'),
+  "session_token": zod.string().optional().describe('The session token (`app` clients only).\n')
+}).and(zod.object({
+  "is_authenticated": zod.boolean()
+}).describe('Metadata available in an authentication related response.\n')),
+  "status": zod.literal(200)
+})
+
+
+/**
+ * Send a reauthentication code to one of the verified email addresses or
+ * the verified phone number listed on the `reauthenticate_by_code` flow.
+ * @summary Request a reauthentication code
+ */
+export const AuthReauthenticateCodeRequestBody = zod.union([zod.object({
+  "phone": zod.string().describe('The phone number.\n')
+}),zod.object({
+  "email": zod.string().describe('The email address.\n')
+})])
+
+export const AuthReauthenticateCodeRequestResponse = zod.object({
+  "status": zod.literal(200)
+})
+
+
+/**
+ * Send a new code for the pending `reauthenticate_by_code` flow.
+ * Requires `ACCOUNT_LOGIN_BY_CODE_SUPPORTS_RESEND` to be enabled.
+ * @summary Resend a reauthentication code
+ */
+export const AuthReauthenticateCodeResendResponse = zod.object({
+  "status": zod.literal(200)
+})
+
+
+/**
  * Logs out the user from the current session.
  * @summary Logout
  */
-export const AuthLogoutHeader = zod.object({
-  "X-Session-Token": zod.string().optional().describe('Session token. Only needed when `client` is equal to `app`.\n')
-})
-
 export const AuthLogoutResponse = zod.void()
 
 
@@ -949,10 +985,6 @@ export const AuthLogoutResponse = zod.void()
  * @summary Get authentication status
 
  */
-export const AuthGetSessionHeader = zod.object({
-  "X-Session-Token": zod.string().optional().describe('Session token. Only needed when `client` is equal to `app`.\n')
-})
-
 export const AuthGetSessionResponse = zod.object({
   "data": zod.object({
   "methods": zod.array(zod.union([zod.object({
@@ -967,11 +999,13 @@ export const AuthGetSessionResponse = zod.object({
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "email": zod.string().describe('The email address.\n'),
-  "method": zod.enum(['code'])
+  "method": zod.enum(['code']),
+  "reauthenticated": zod.literal(true).optional()
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "method": zod.enum(['code']),
-  "phone": zod.string().describe('The phone number.\n')
+  "phone": zod.string().describe('The phone number.\n'),
+  "reauthenticated": zod.literal(true).optional()
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "method": zod.enum(['password']),
@@ -1007,10 +1041,6 @@ export const AuthGetSessionResponse = zod.object({
 /**
  * @summary End one or more sessions
  */
-export const SessionsRevokeHeader = zod.object({
-  "X-Session-Token": zod.string().optional().describe('Session token. Only needed when `client` is equal to `app`.\n')
-})
-
 export const SessionsRevokeBody = zod.object({
   "sessions": zod.array(zod.int()).describe('The IDs of the sessions that are to be ended.\n')
 })
@@ -1031,10 +1061,6 @@ export const SessionsRevokeResponse = zod.object({
 /**
  * @summary List sessions
  */
-export const SessionsListHeader = zod.object({
-  "X-Session-Token": zod.string().optional().describe('Session token. Only needed when `client` is equal to `app`.\n')
-})
-
 export const SessionsListResponse = zod.object({
   "data": zod.array(zod.object({
   "created_at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
@@ -1075,11 +1101,13 @@ export const AuthSignupResponse = zod.object({
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "email": zod.string().describe('The email address.\n'),
-  "method": zod.enum(['code'])
+  "method": zod.enum(['code']),
+  "reauthenticated": zod.literal(true).optional()
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "method": zod.enum(['code']),
-  "phone": zod.string().describe('The phone number.\n')
+  "phone": zod.string().describe('The phone number.\n'),
+  "reauthenticated": zod.literal(true).optional()
 }),zod.object({
   "at": zod.number().describe('An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n'),
   "method": zod.enum(['password']),
