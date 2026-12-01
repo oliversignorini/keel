@@ -11,7 +11,7 @@ including a future agent working from `CLAUDE.md`.
 | Python     | 3.14+                            | `apps/api/pyproject.toml` `requires-python`, enforced at runtime by the floor check in `apps/api/config/settings/base.py`                       |
 | Django     | 6.1+ (currently resolves to 6.1) | `apps/api/pyproject.toml` (`django~=6.1`), enforced by the same floor check                                                                     |
 | Node.js    | 26+                              | root `package.json` `engines.node`                                                                                                              |
-| pnpm       | 12.25.1                          | root `package.json` `packageManager`; the Docker images install it with `npm i -g` (node:26 dropped corepack)                                                                                          |
+| pnpm       | 12.25.1                          | root `package.json` `packageManager`; the Docker images install it with `npm i -g` (node:26 dropped corepack)                                   |
 | PostgreSQL | 19                               | `infra/compose.dev.yml` / `infra/compose.prod.yml` (`pgvector/pgvector:pg19`); see `docs/deploy-railway.md` for the hosted-provider equivalents |
 | Redis      | 8                                | `infra/compose.dev.yml` / `infra/compose.prod.yml` (`redis:8`)                                                                                  |
 
