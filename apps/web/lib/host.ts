@@ -2,7 +2,7 @@
  * Host-based routing helpers (plan 6.A): the app shell lives on its own
  * subdomain (`app.acme.com` / `app.lvh.me` in dev), split from the
  * (marketing) and (auth) routes on the apex. Pure string functions —
- * used by both middleware.ts (server, Host header) and client components
+ * used by both proxy.ts (server, Host header) and client components
  * that need to build a cross-host link (window.location.host).
  *
  * `host` here always means "hostname, optionally with :port" — the shape

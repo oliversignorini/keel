@@ -126,10 +126,12 @@ export type AuthenticationMethod = {
   at: Timestamp;
   email: Email;
   method: 'code';
+  reauthenticated?: true;
 } | {
   at: Timestamp;
   method: 'code';
   phone: Phone;
+  reauthenticated?: true;
 } | {
   at: Timestamp;
   method: 'password';
@@ -203,6 +205,7 @@ export const FlowId = {
   provider_signup: 'provider_signup',
   provider_token: 'provider_token',
   reauthenticate: 'reauthenticate',
+  reauthenticate_by_code: 'reauthenticate_by_code',
   signup: 'signup',
   verify_email: 'verify_email',
   verify_phone: 'verify_phone',
@@ -229,10 +232,18 @@ export interface Provider {
   openid_configuration_url?: string;
 }
 
+export type ReauthenticationCodeRecipient = {
+  email: Email;
+} | {
+  phone: Phone;
+};
+
 export interface Flow {
   id: FlowId;
   is_pending?: true;
   provider?: Provider;
+  /** Verified destinations that can receive a reauthentication code. */
+  recipients?: ReauthenticationCodeRecipient[];
   /** Matches `settings.MFA_SUPPORTED_TYPES`. */
   types?: AuthenticatorType[];
 }
@@ -1023,6 +1034,12 @@ export interface RequestPassword {
   email: Email;
 }
 
+export type RequestReauthenticationCode = {
+  phone: Phone;
+} | {
+  email: Email;
+};
+
 export interface ResetPassword {
   /** The password reset key */
   key: string;
@@ -1411,6 +1428,11 @@ export type RequestLoginCodeBody = RequestLoginCode;
  */
 export type RequestPasswordBody = RequestPassword;
 
+/**
+ * Request a reauthentication code.
+ */
+export type RequestReauthenticationCodeBody = RequestReauthenticationCode;
+
 export type ResetPasswordBody = ResetPassword;
 
 export type SetupTOTPBody = {
@@ -1446,11 +1468,6 @@ export type PasswordLessParameter = boolean;
  * The password reset key
  */
 export type PasswordResetKeyParameter = string;
-
-/**
- * Session token. Only needed when `client` is equal to `app`.
- */
-export type SessionTokenParameter = string;
 
 export type ListOrganizationsParams = {
   cursor?: string | null;
@@ -1512,6 +1529,26 @@ export type ListPlansParams = {
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -1561,25 +1598,11 @@ export const getEmailRemoveUrl = () => {
  */
 export const emailRemove = async (emailBody?: EmailBody, options?: Parameters<typeof identityFetch>[1]): Promise<emailRemoveResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<emailRemoveResponse>(getEmailRemoveUrl(),
+  return identityFetch<emailRemoveResponse>(getEmailRemoveUrl(),
   {
     ...options,
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(emailBody)
   }
 );}
@@ -1804,25 +1827,11 @@ export const getEmailRequestVerificationUrl = () => {
  */
 export const emailRequestVerification = async (markPrimaryEmailBody?: MarkPrimaryEmailBody, options?: Parameters<typeof identityFetch>[1]): Promise<emailRequestVerificationResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<emailRequestVerificationResponse>(getEmailRequestVerificationUrl(),
+  return identityFetch<emailRequestVerificationResponse>(getEmailRequestVerificationUrl(),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(markPrimaryEmailBody)
   }
 );}
@@ -1931,25 +1940,11 @@ export const getEmailAddUrl = () => {
  */
 export const emailAdd = async (emailBody?: EmailBody, options?: Parameters<typeof identityFetch>[1]): Promise<emailAddResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<emailAddResponse>(getEmailAddUrl(),
+  return identityFetch<emailAddResponse>(getEmailAddUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(emailBody)
   }
 );}
@@ -2054,25 +2049,11 @@ export const getEmailChangePrimaryUrl = () => {
  */
 export const emailChangePrimary = async (emailBody?: EmailBody, options?: Parameters<typeof identityFetch>[1]): Promise<emailChangePrimaryResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<emailChangePrimaryResponse>(getEmailChangePrimaryUrl(),
+  return identityFetch<emailChangePrimaryResponse>(getEmailChangePrimaryUrl(),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(emailBody)
   }
 );}
@@ -2166,25 +2147,11 @@ export const getAccountPasswordChangeUrl = () => {
  */
 export const accountPasswordChange = async (changePasswordBody?: ChangePasswordBody, options?: Parameters<typeof identityFetch>[1]): Promise<accountPasswordChangeResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<accountPasswordChangeResponse>(getAccountPasswordChangeUrl(),
+  return identityFetch<accountPasswordChangeResponse>(getAccountPasswordChangeUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(changePasswordBody)
   }
 );}
@@ -2436,25 +2403,11 @@ export const getPhoneChangeUrl = () => {
  */
 export const phoneChange = async (phoneBody?: PhoneBody, options?: Parameters<typeof identityFetch>[1]): Promise<phoneChangeResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<phoneChangeResponse>(getPhoneChangeUrl(),
+  return identityFetch<phoneChangeResponse>(getPhoneChangeUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(phoneBody)
   }
 );}
@@ -2559,25 +2512,11 @@ export const getProvidersDisconnectUrl = () => {
  */
 export const providersDisconnect = async (providerAccountBody?: ProviderAccountBody, options?: Parameters<typeof identityFetch>[1]): Promise<providersDisconnectResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<providersDisconnectResponse>(getProvidersDisconnectUrl(),
+  return identityFetch<providersDisconnectResponse>(getProvidersDisconnectUrl(),
   {
     ...options,
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(providerAccountBody)
   }
 );}
@@ -2795,25 +2734,11 @@ export const getAuthCodeConfirmUrl = () => {
  */
 export const authCodeConfirm = async (confirmLoginCodeBody: ConfirmLoginCodeBody, options?: Parameters<typeof identityFetch>[1]): Promise<authCodeConfirmResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<authCodeConfirmResponse>(getAuthCodeConfirmUrl(),
+  return identityFetch<authCodeConfirmResponse>(getAuthCodeConfirmUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(confirmLoginCodeBody)
   }
 );}
@@ -3066,25 +2991,11 @@ export const getAuthEmailVerifyUrl = () => {
  */
 export const authEmailVerify = async (verifyEmailBody?: VerifyEmailBody, options?: Parameters<typeof identityFetch>[1]): Promise<authEmailVerifyResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<authEmailVerifyResponse>(getAuthEmailVerifyUrl(),
+  return identityFetch<authEmailVerifyResponse>(getAuthEmailVerifyUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(verifyEmailBody)
   }
 );}
@@ -3296,25 +3207,11 @@ export const getAuthLoginUrl = () => {
  */
 export const authLogin = async (loginBody: LoginBody, options?: Parameters<typeof identityFetch>[1]): Promise<authLoginResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<authLoginResponse>(getAuthLoginUrl(),
+  return identityFetch<authLoginResponse>(getAuthLoginUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(loginBody)
   }
 );}
@@ -3420,25 +3317,11 @@ export const getAuthPasswordRequestUrl = () => {
  */
 export const authPasswordRequest = async (requestPasswordBody: RequestPasswordBody, options?: Parameters<typeof identityFetch>[1]): Promise<authPasswordRequestResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<authPasswordRequestResponse>(getAuthPasswordRequestUrl(),
+  return identityFetch<authPasswordRequestResponse>(getAuthPasswordRequestUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(requestPasswordBody)
   }
 );}
@@ -3717,25 +3600,11 @@ export const getAuthPasswordResetUrl = () => {
  */
 export const authPasswordReset = async (resetPasswordBody?: ResetPasswordBody, options?: Parameters<typeof identityFetch>[1]): Promise<authPasswordResetResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<authPasswordResetResponse>(getAuthPasswordResetUrl(),
+  return identityFetch<authPasswordResetResponse>(getAuthPasswordResetUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(resetPasswordBody)
   }
 );}
@@ -3843,25 +3712,11 @@ export const getAuthPhoneVerifyUrl = () => {
  */
 export const authPhoneVerify = async (verifyPhoneBody?: VerifyPhoneBody, options?: Parameters<typeof identityFetch>[1]): Promise<authPhoneVerifyResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<authPhoneVerifyResponse>(getAuthPhoneVerifyUrl(),
+  return identityFetch<authPhoneVerifyResponse>(getAuthPhoneVerifyUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(verifyPhoneBody)
   }
 );}
@@ -4056,25 +3911,11 @@ formUrlEncoded.append(`callback_url`, providerRedirectBody.callback_url);
 formUrlEncoded.append(`process`, providerRedirectBody.process);
 formUrlEncoded.append(`provider`, providerRedirectBody.provider);
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<authProviderRedirectResponse>(getAuthProviderRedirectUrl(),
+  return identityFetch<authProviderRedirectResponse>(getAuthProviderRedirectUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }, options?.headers),
     body: formUrlEncoded
   }
 );}
@@ -4344,25 +4185,11 @@ export const getAuthProviderSignupUrl = () => {
  */
 export const authProviderSignup = async (providerSignupBody: ProviderSignupBody, options?: Parameters<typeof identityFetch>[1]): Promise<authProviderSignupResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<authProviderSignupResponse>(getAuthProviderSignupUrl(),
+  return identityFetch<authProviderSignupResponse>(getAuthProviderSignupUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(providerSignupBody)
   }
 );}
@@ -4471,25 +4298,11 @@ export const getAuthProviderTokenUrl = () => {
  */
 export const authProviderToken = async (providerTokenBody: ProviderTokenBody, options?: Parameters<typeof identityFetch>[1]): Promise<authProviderTokenResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<authProviderTokenResponse>(getAuthProviderTokenUrl(),
+  return identityFetch<authProviderTokenResponse>(getAuthProviderTokenUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(providerTokenBody)
   }
 );}
@@ -4562,10 +4375,15 @@ export type authReauthenticateResponse400 = {
   status: 400
 }
 
+export type authReauthenticateResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
 export type authReauthenticateResponseSuccess = (authReauthenticateResponse200) & {
   headers: Headers;
 };
-export type authReauthenticateResponseError = (authReauthenticateResponse400) & {
+export type authReauthenticateResponseError = (authReauthenticateResponse400 | authReauthenticateResponse403) & {
   headers: Headers;
 };
 
@@ -4590,25 +4408,11 @@ export const getAuthReauthenticateUrl = () => {
  */
 export const authReauthenticate = async (reauthenticateBody: ReauthenticateBody, options?: Parameters<typeof identityFetch>[1]): Promise<authReauthenticateResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<authReauthenticateResponse>(getAuthReauthenticateUrl(),
+  return identityFetch<authReauthenticateResponse>(getAuthReauthenticateUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(reauthenticateBody)
   }
 );}
@@ -4619,7 +4423,7 @@ return identityFetch<authReauthenticateResponse>(getAuthReauthenticateUrl(),
 
 export const getAuthReauthenticateMutationKey = () => ['authReauthenticate'] as const;
 
-export const getAuthReauthenticateMutationOptions = <TError = ErrorResponse,
+export const getAuthReauthenticateMutationOptions = <TError = ErrorResponse | ForbiddenResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authReauthenticate>>, TError,AuthReauthenticateMutationVariables, TContext>, request?: SecondParameter<typeof identityFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof authReauthenticate>>, TError,AuthReauthenticateMutationVariables, TContext> => {
 
@@ -4648,7 +4452,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type AuthReauthenticateMutationResult = NonNullable<Awaited<ReturnType<typeof authReauthenticate>>>
     export type AuthReauthenticateMutationBody = ReauthenticateBody
-    export type AuthReauthenticateMutationError = ErrorResponse
+    export type AuthReauthenticateMutationError = ErrorResponse | ForbiddenResponse
     export type AuthReauthenticateMutationVariables = {data: ReauthenticateBody}
 
     /**
@@ -4660,7 +4464,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * password. This is the endpoint related towards that flow.
  * @summary Reauthenticate
  */
-export const useAuthReauthenticate = <TError = ErrorResponse,
+export const useAuthReauthenticate = <TError = ErrorResponse | ForbiddenResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authReauthenticate>>, TError,AuthReauthenticateMutationVariables, TContext>, request?: SecondParameter<typeof identityFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authReauthenticate>>,
@@ -4669,6 +4473,342 @@ export const useAuthReauthenticate = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getAuthReauthenticateMutationOptions(options), queryClient);
+    }
+
+export type authReauthenticateCodeConfirmResponse200 = {
+  data: AuthenticatedByCodeResponse
+  status: 200
+}
+
+export type authReauthenticateCodeConfirmResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type authReauthenticateCodeConfirmResponse401 = {
+  data: AuthenticationResponse
+  status: 401
+}
+
+export type authReauthenticateCodeConfirmResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type authReauthenticateCodeConfirmResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+
+export type authReauthenticateCodeConfirmResponseSuccess = (authReauthenticateCodeConfirmResponse200) & {
+  headers: Headers;
+};
+export type authReauthenticateCodeConfirmResponseError = (authReauthenticateCodeConfirmResponse400 | authReauthenticateCodeConfirmResponse401 | authReauthenticateCodeConfirmResponse403 | authReauthenticateCodeConfirmResponse409) & {
+  headers: Headers;
+};
+
+export type authReauthenticateCodeConfirmResponse = (authReauthenticateCodeConfirmResponseSuccess | authReauthenticateCodeConfirmResponseError)
+
+export const getAuthReauthenticateCodeConfirmUrl = () => {
+
+
+
+
+  return `/_allauth/browser/v1/auth/reauthenticate/code/confirm`
+}
+
+/**
+ * Complete the pending `reauthenticate_by_code` flow using the code sent
+ * to the selected email address or phone number.
+ * @summary Confirm a reauthentication code
+ */
+export const authReauthenticateCodeConfirm = async (confirmLoginCodeBody: ConfirmLoginCodeBody, options?: Parameters<typeof identityFetch>[1]): Promise<authReauthenticateCodeConfirmResponse> => {
+
+  return identityFetch<authReauthenticateCodeConfirmResponse>(getAuthReauthenticateCodeConfirmUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(confirmLoginCodeBody)
+  }
+);}
+
+
+
+
+
+export const getAuthReauthenticateCodeConfirmMutationKey = () => ['authReauthenticateCodeConfirm'] as const;
+
+export const getAuthReauthenticateCodeConfirmMutationOptions = <TError = ErrorResponse | AuthenticationResponse | ForbiddenResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authReauthenticateCodeConfirm>>, TError,AuthReauthenticateCodeConfirmMutationVariables, TContext>, request?: SecondParameter<typeof identityFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof authReauthenticateCodeConfirm>>, TError,AuthReauthenticateCodeConfirmMutationVariables, TContext> => {
+
+const mutationKey = getAuthReauthenticateCodeConfirmMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authReauthenticateCodeConfirm>>, AuthReauthenticateCodeConfirmMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  authReauthenticateCodeConfirm(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthReauthenticateCodeConfirmMutationResult = NonNullable<Awaited<ReturnType<typeof authReauthenticateCodeConfirm>>>
+    export type AuthReauthenticateCodeConfirmMutationBody = ConfirmLoginCodeBody
+    export type AuthReauthenticateCodeConfirmMutationError = ErrorResponse | AuthenticationResponse | ForbiddenResponse | ConflictResponse
+    export type AuthReauthenticateCodeConfirmMutationVariables = {data: ConfirmLoginCodeBody}
+
+    /**
+ * Complete the pending `reauthenticate_by_code` flow using the code sent
+ * to the selected email address or phone number.
+ * @summary Confirm a reauthentication code
+ */
+export const useAuthReauthenticateCodeConfirm = <TError = ErrorResponse | AuthenticationResponse | ForbiddenResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authReauthenticateCodeConfirm>>, TError,AuthReauthenticateCodeConfirmMutationVariables, TContext>, request?: SecondParameter<typeof identityFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authReauthenticateCodeConfirm>>,
+        TError,
+        AuthReauthenticateCodeConfirmMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAuthReauthenticateCodeConfirmMutationOptions(options), queryClient);
+    }
+
+export type authReauthenticateCodeRequestResponse200 = {
+  data: StatusOKResponse
+  status: 200
+}
+
+export type authReauthenticateCodeRequestResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type authReauthenticateCodeRequestResponse401 = {
+  data: AuthenticationResponse
+  status: 401
+}
+
+export type authReauthenticateCodeRequestResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type authReauthenticateCodeRequestResponse429 = {
+  data: TooManyRequestsResponse
+  status: 429
+}
+
+export type authReauthenticateCodeRequestResponseSuccess = (authReauthenticateCodeRequestResponse200) & {
+  headers: Headers;
+};
+export type authReauthenticateCodeRequestResponseError = (authReauthenticateCodeRequestResponse400 | authReauthenticateCodeRequestResponse401 | authReauthenticateCodeRequestResponse403 | authReauthenticateCodeRequestResponse429) & {
+  headers: Headers;
+};
+
+export type authReauthenticateCodeRequestResponse = (authReauthenticateCodeRequestResponseSuccess | authReauthenticateCodeRequestResponseError)
+
+export const getAuthReauthenticateCodeRequestUrl = () => {
+
+
+
+
+  return `/_allauth/browser/v1/auth/reauthenticate/code/request`
+}
+
+/**
+ * Send a reauthentication code to one of the verified email addresses or
+ * the verified phone number listed on the `reauthenticate_by_code` flow.
+ * @summary Request a reauthentication code
+ */
+export const authReauthenticateCodeRequest = async (requestReauthenticationCodeBody: RequestReauthenticationCodeBody, options?: Parameters<typeof identityFetch>[1]): Promise<authReauthenticateCodeRequestResponse> => {
+
+  return identityFetch<authReauthenticateCodeRequestResponse>(getAuthReauthenticateCodeRequestUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(requestReauthenticationCodeBody)
+  }
+);}
+
+
+
+
+
+export const getAuthReauthenticateCodeRequestMutationKey = () => ['authReauthenticateCodeRequest'] as const;
+
+export const getAuthReauthenticateCodeRequestMutationOptions = <TError = ErrorResponse | AuthenticationResponse | ForbiddenResponse | TooManyRequestsResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authReauthenticateCodeRequest>>, TError,AuthReauthenticateCodeRequestMutationVariables, TContext>, request?: SecondParameter<typeof identityFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof authReauthenticateCodeRequest>>, TError,AuthReauthenticateCodeRequestMutationVariables, TContext> => {
+
+const mutationKey = getAuthReauthenticateCodeRequestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authReauthenticateCodeRequest>>, AuthReauthenticateCodeRequestMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  authReauthenticateCodeRequest(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthReauthenticateCodeRequestMutationResult = NonNullable<Awaited<ReturnType<typeof authReauthenticateCodeRequest>>>
+    export type AuthReauthenticateCodeRequestMutationBody = RequestReauthenticationCodeBody
+    export type AuthReauthenticateCodeRequestMutationError = ErrorResponse | AuthenticationResponse | ForbiddenResponse | TooManyRequestsResponse
+    export type AuthReauthenticateCodeRequestMutationVariables = {data: RequestReauthenticationCodeBody}
+
+    /**
+ * Send a reauthentication code to one of the verified email addresses or
+ * the verified phone number listed on the `reauthenticate_by_code` flow.
+ * @summary Request a reauthentication code
+ */
+export const useAuthReauthenticateCodeRequest = <TError = ErrorResponse | AuthenticationResponse | ForbiddenResponse | TooManyRequestsResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authReauthenticateCodeRequest>>, TError,AuthReauthenticateCodeRequestMutationVariables, TContext>, request?: SecondParameter<typeof identityFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authReauthenticateCodeRequest>>,
+        TError,
+        AuthReauthenticateCodeRequestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAuthReauthenticateCodeRequestMutationOptions(options), queryClient);
+    }
+
+export type authReauthenticateCodeResendResponse200 = {
+  data: StatusOKResponse
+  status: 200
+}
+
+export type authReauthenticateCodeResendResponse401 = {
+  data: AuthenticationResponse
+  status: 401
+}
+
+export type authReauthenticateCodeResendResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type authReauthenticateCodeResendResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+
+export type authReauthenticateCodeResendResponse429 = {
+  data: TooManyRequestsResponse
+  status: 429
+}
+
+export type authReauthenticateCodeResendResponseSuccess = (authReauthenticateCodeResendResponse200) & {
+  headers: Headers;
+};
+export type authReauthenticateCodeResendResponseError = (authReauthenticateCodeResendResponse401 | authReauthenticateCodeResendResponse403 | authReauthenticateCodeResendResponse409 | authReauthenticateCodeResendResponse429) & {
+  headers: Headers;
+};
+
+export type authReauthenticateCodeResendResponse = (authReauthenticateCodeResendResponseSuccess | authReauthenticateCodeResendResponseError)
+
+export const getAuthReauthenticateCodeResendUrl = () => {
+
+
+
+
+  return `/_allauth/browser/v1/auth/reauthenticate/code/resend`
+}
+
+/**
+ * Send a new code for the pending `reauthenticate_by_code` flow.
+ * Requires `ACCOUNT_LOGIN_BY_CODE_SUPPORTS_RESEND` to be enabled.
+ * @summary Resend a reauthentication code
+ */
+export const authReauthenticateCodeResend = async ( options?: Parameters<typeof identityFetch>[1]): Promise<authReauthenticateCodeResendResponse> => {
+
+  return identityFetch<authReauthenticateCodeResendResponse>(getAuthReauthenticateCodeResendUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAuthReauthenticateCodeResendMutationKey = () => ['authReauthenticateCodeResend'] as const;
+
+export const getAuthReauthenticateCodeResendMutationOptions = <TError = AuthenticationResponse | ForbiddenResponse | ConflictResponse | TooManyRequestsResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authReauthenticateCodeResend>>, TError,void, TContext>, request?: SecondParameter<typeof identityFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof authReauthenticateCodeResend>>, TError,void, TContext> => {
+
+const mutationKey = getAuthReauthenticateCodeResendMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authReauthenticateCodeResend>>, void> = () => {
+
+
+          return  authReauthenticateCodeResend(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthReauthenticateCodeResendMutationResult = NonNullable<Awaited<ReturnType<typeof authReauthenticateCodeResend>>>
+
+    export type AuthReauthenticateCodeResendMutationError = AuthenticationResponse | ForbiddenResponse | ConflictResponse | TooManyRequestsResponse
+
+
+    /**
+ * Send a new code for the pending `reauthenticate_by_code` flow.
+ * Requires `ACCOUNT_LOGIN_BY_CODE_SUPPORTS_RESEND` to be enabled.
+ * @summary Resend a reauthentication code
+ */
+export const useAuthReauthenticateCodeResend = <TError = AuthenticationResponse | ForbiddenResponse | ConflictResponse | TooManyRequestsResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authReauthenticateCodeResend>>, TError,void, TContext>, request?: SecondParameter<typeof identityFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authReauthenticateCodeResend>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getAuthReauthenticateCodeResendMutationOptions(options), queryClient);
     }
 
 export type authLogoutResponse401 = {
@@ -4939,25 +5079,11 @@ export const getSessionsRevokeUrl = () => {
  */
 export const sessionsRevoke = async (endSessionsBody: EndSessionsBody, options?: Parameters<typeof identityFetch>[1]): Promise<sessionsRevokeResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<sessionsRevokeResponse>(getSessionsRevokeUrl(),
+  return identityFetch<sessionsRevokeResponse>(getSessionsRevokeUrl(),
   {
     ...options,
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(endSessionsBody)
   }
 );}
@@ -5176,25 +5302,11 @@ export const getAuthSignupUrl = () => {
  */
 export const authSignup = async (signupBody: SignupBody, options?: Parameters<typeof identityFetch>[1]): Promise<authSignupResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<authSignupResponse>(getAuthSignupUrl(),
+  return identityFetch<authSignupResponse>(getAuthSignupUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(signupBody)
   }
 );}
@@ -6200,25 +6312,11 @@ export const getCreateOrganizationUrl = () => {
  */
 export const createOrganization = async (organizationCreateIn: OrganizationCreateIn, options?: Parameters<typeof identityFetch>[1]): Promise<createOrganizationResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<createOrganizationResponse>(getCreateOrganizationUrl(),
+  return identityFetch<createOrganizationResponse>(getCreateOrganizationUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(organizationCreateIn)
   }
 );}
@@ -6607,25 +6705,11 @@ export const getUpdateOrganizationUrl = (orgSlug: string,) => {
 export const updateOrganization = async (orgSlug: string,
     organizationUpdateIn: OrganizationUpdateIn, options?: Parameters<typeof identityFetch>[1]): Promise<updateOrganizationResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<updateOrganizationResponse>(getUpdateOrganizationUrl(orgSlug),
+  return identityFetch<updateOrganizationResponse>(getUpdateOrganizationUrl(orgSlug),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(organizationUpdateIn)
   }
 );}
@@ -7066,25 +7150,11 @@ export const getCreateCheckoutSessionUrl = (orgSlug: string,) => {
 export const createCheckoutSession = async (orgSlug: string,
     checkoutIn: CheckoutIn, options?: Parameters<typeof identityFetch>[1]): Promise<createCheckoutSessionResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<createCheckoutSessionResponse>(getCreateCheckoutSessionUrl(orgSlug),
+  return identityFetch<createCheckoutSessionResponse>(getCreateCheckoutSessionUrl(orgSlug),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(checkoutIn)
   }
 );}
@@ -7821,25 +7891,11 @@ export const getCreateUploadUrl = (orgSlug: string,) => {
 export const createUpload = async (orgSlug: string,
     presignedUploadRequest: PresignedUploadRequest, options?: Parameters<typeof identityFetch>[1]): Promise<createUploadResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<createUploadResponse>(getCreateUploadUrl(orgSlug),
+  return identityFetch<createUploadResponse>(getCreateUploadUrl(orgSlug),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(presignedUploadRequest)
   }
 );}
@@ -9031,25 +9087,11 @@ export const getCreateInvitationUrl = (orgSlug: string,) => {
 export const createInvitation = async (orgSlug: string,
     invitationCreateIn: InvitationCreateIn, options?: Parameters<typeof identityFetch>[1]): Promise<createInvitationResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<createInvitationResponse>(getCreateInvitationUrl(orgSlug),
+  return identityFetch<createInvitationResponse>(getCreateInvitationUrl(orgSlug),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(invitationCreateIn)
   }
 );}
@@ -9618,25 +9660,11 @@ export const getCreateJobUrl = (orgSlug: string,) => {
 export const createJob = async (orgSlug: string,
     jobCreateIn: JobCreateIn, options?: Parameters<typeof identityFetch>[1]): Promise<createJobResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<createJobResponse>(getCreateJobUrl(orgSlug),
+  return identityFetch<createJobResponse>(getCreateJobUrl(orgSlug),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(jobCreateIn)
   }
 );}
@@ -10621,25 +10649,11 @@ export const updateMemberRole = async (orgSlug: string,
     id: string,
     membershipRoleUpdateIn: MembershipRoleUpdateIn, options?: Parameters<typeof identityFetch>[1]): Promise<updateMemberRoleResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<updateMemberRoleResponse>(getUpdateMemberRoleUrl(orgSlug,id),
+  return identityFetch<updateMemberRoleResponse>(getUpdateMemberRoleUrl(orgSlug,id),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(membershipRoleUpdateIn)
   }
 );}
@@ -11080,25 +11094,11 @@ export const getTransferOrganizationUrl = (orgSlug: string,) => {
 export const transferOrganization = async (orgSlug: string,
     transferIn: TransferIn, options?: Parameters<typeof identityFetch>[1]): Promise<transferOrganizationResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<transferOrganizationResponse>(getTransferOrganizationUrl(orgSlug),
+  return identityFetch<transferOrganizationResponse>(getTransferOrganizationUrl(orgSlug),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(transferIn)
   }
 );}
@@ -11381,25 +11381,11 @@ export const getCreateWidgetUrl = (orgSlug: string,) => {
 export const createWidget = async (orgSlug: string,
     widgetIn: WidgetIn, options?: Parameters<typeof identityFetch>[1]): Promise<createWidgetResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<createWidgetResponse>(getCreateWidgetUrl(orgSlug),
+  return identityFetch<createWidgetResponse>(getCreateWidgetUrl(orgSlug),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(widgetIn)
   }
 );}
@@ -11800,25 +11786,11 @@ export const updateWidget = async (orgSlug: string,
     id: string,
     widgetPatchIn: WidgetPatchIn, options?: Parameters<typeof identityFetch>[1]): Promise<updateWidgetResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return identityFetch<updateWidgetResponse>(getUpdateWidgetUrl(orgSlug,id),
+  return identityFetch<updateWidgetResponse>(getUpdateWidgetUrl(orgSlug,id),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(widgetPatchIn)
   }
 );}

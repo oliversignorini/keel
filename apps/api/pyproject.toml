@@ -1,43 +1,43 @@
 [project]
 name = "keel-api"
 version = "0.1.0"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 dependencies = [
-    "boto3>=1.44.13",
-    "celery>=5.6.3",
-    "cryptography>=50.0.0",
-    "django~=6.0",
+    "boto3>=1.44.17",
+    "celery>=5.7.0",
+    "cryptography>=50.0.2",
+    "django~=6.1",
     "django-allauth[headless-spec,mfa,socialaccount]>=65.23.0",
     "django-cors-headers>=4.9.0",
     "django-environ>=0.14.0",
-    "django-ninja>=1.6.3,<2",
+    "django-ninja>=1.8.0,<2",
     # WSGI server for the `api` Railway service (.railway/railway.ts) — not
     # needed in dev, where `manage.py runserver` is the whole story.
-    "gunicorn>=23.0.0",
-    "posthog>=7.91.1",
+    "gunicorn>=27.0.1",
+    "posthog>=8.7.2",
     "psycopg[binary]>=3.3.9",
     "redis>=8.2.0",
-    "requests>=2.32.3",
-    "sentry-sdk[celery,django]>=2.75.0",
-    "stripe>=13.0.1",
+    "requests>=2.34.2",
+    "sentry-sdk>=3.0.2",
+    "stripe>=17.1.0",
     "uuid-utils>=1.3.0",
     "uvicorn>=0.55.0",
     # Serves collected static files (Django admin CSS/JS) in production —
     # apps/api/config/settings/prod.py wires WhiteNoiseMiddleware and
     # STORAGES. Not used in dev, where DEBUG=True serves them directly.
-    "whitenoise>=6.8.0",
+    "whitenoise>=6.12.0",
 ]
 
 [dependency-groups]
 dev = [
-    "bandit>=1.8.0",
-    "django-stubs>=6.1.0",
+    "bandit>=1.9.4",
+    "django-stubs>=6.1.2",
     "factory-boy>=3.3.3",
     "import-linter>=2.17",
-    "moto[s3]>=5.2.5",
-    "mypy>=2.3.1",
-    "pip-audit>=2.7.0",
-    "pytest>=9.1.1",
+    "moto[s3]>=5.2.6",
+    "mypy>=2.4.1",
+    "pip-audit>=2.10.1",
+    "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
     "pytest-django>=4.14.0",
@@ -60,7 +60,7 @@ markers = [
 
 [tool.ruff]
 line-length = 100
-target-version = "py312"
+target-version = "py314"
 extend-exclude = ["*/migrations/*.py"]
 
 [tool.ruff.lint]
@@ -68,7 +68,7 @@ select = ["E", "F", "I", "UP", "B", "DJ", "RUF"]
 
 [tool.mypy]
 plugins = ["mypy_django_plugin.main"]
-python_version = "3.12"
+python_version = "3.14"
 disallow_untyped_defs = true
 warn_return_any = true
 no_implicit_optional = true

@@ -25,10 +25,10 @@ _LogLevel = Literal["fatal", "critical", "error", "warning", "info", "debug"]
 
 # The event sections that can carry secret-shaped values: request headers/
 # cookies/body, and any breadcrumb/extra data a call site attached.
-# `send_default_pii=False` below already keeps Sentry from *collecting*
-# cookies/IPs itself, but a call site can still put a secret into `extra`
-# or a breadcrumb explicitly (e.g. logging a webhook payload for
-# debugging) — this is the layer below `send_default_pii` that catches
+# The `data_collection` options below already keep Sentry from
+# *collecting* cookies/IPs itself, but a call site can still put a secret
+# into `extra` or a breadcrumb explicitly (e.g. logging a webhook payload
+# for debugging) — this is the layer below `data_collection` that catches
 # that.
 _SCRUBBED_EVENT_KEYS = ("extra", "contexts", "breadcrumbs")
 
@@ -61,10 +61,24 @@ def init_sentry(**overrides: Any) -> None:
         "dsn": settings.SENTRY_DSN or None,
         "environment": settings.SENTRY_ENVIRONMENT,
         "release": settings.SENTRY_RELEASE,
-        # PII (request bodies, cookies, user IPs by default) — off until
-        # a project has decided it needs that in Sentry, not a template
-        # default. Sentry's own `send_default_pii` guidance is the same.
-        "send_default_pii": False,
+        # PII (request bodies, cookies, user IPs, local variables) — off
+        # until a project has decided it needs that in Sentry, not a
+        # template default. sentry-sdk 3.0 replaced the single
+        # `send_default_pii=False` switch with this per-category dict, and
+        # its defaults collect *more* than the old flag did, so each
+        # category the old flag covered is turned off by name here. The
+        # categories left out (gen_ai, mcp, graphql) have nothing to
+        # collect in this project.
+        "data_collection": {
+            "user_info": False,
+            "cookies": {"mode": "off"},
+            "http_headers": {"request": {"mode": "off"}},
+            "http_bodies": [],
+            "url_query_params": {"mode": "off"},
+            "stack_frame_variables": False,
+            "database_query_data": False,
+            "queues": False,
+        },
         "traces_sample_rate": 0.0,
         # event_level=None: an ERROR-level log call (e.g. the dead-letter
         # path's logger.error()) becomes a breadcrumb only, never a
@@ -72,8 +86,12 @@ def init_sentry(**overrides: Any) -> None:
         # keel.core.sentry.report_exception already makes for the same
         # failure — Sentry's default (event_level=ERROR) would otherwise
         # double every dead-lettered task into two events.
-        "integrations": [LoggingIntegration(level=20, event_level=None)],
-        # The redaction layer below send_default_pii — see scrub_event's
+        # breadcrumb_level=20: sentry-sdk 3.0 repurposed `level` to mean
+        # "ship as a Sentry log", so the old `level=20` (INFO and above
+        # becomes a breadcrumb) is now spelled `breadcrumb_level`, and
+        # `level=None` keeps log records out of Sentry Logs.
+        "integrations": [LoggingIntegration(level=None, breadcrumb_level=20, event_level=None)],
+        # The redaction layer below data_collection — see scrub_event's
         # docstring.
         "before_send": scrub_event,
     }

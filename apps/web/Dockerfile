@@ -10,11 +10,14 @@
 # carries a traced node_modules containing only what the server actually
 # imports, instead of the ~1GB the full pnpm workspace install produces.
 
-FROM node:22-slim AS base
+FROM node:26-slim AS base
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
     NEXT_TELEMETRY_DISABLED=1
-RUN corepack enable
+# node:26-slim no longer ships corepack (Node 25 unbundled it), so pnpm
+# is installed directly — keep the version in step with package.json's
+# packageManager field.
+RUN npm install -g pnpm@12.25.1
 WORKDIR /app
 
 # --- deps ------------------------------------------------------------------
@@ -61,7 +64,7 @@ FROM base AS runtime
 ENV NODE_ENV=production     HOSTNAME=0.0.0.0
 # node:22-slim already ships a non-root `node` user at uid 1000, so this
 # reuses it rather than adding one (`useradd --uid 1000` fails outright:
-# "UID 1000 is not unique"). The API image builds from python:3.12-slim,
+# "UID 1000 is not unique"). The API image builds from python:3.14-slim,
 # where 1000 is free, which is why it creates its own.
 
 # The standalone bundle keeps the workspace's directory layout, so the

@@ -111,13 +111,16 @@ def fetch_products_and_prices() -> list[dict[str, Any]]:
             {
                 "id": product.id,
                 "name": product.name,
-                "metadata": dict(product.metadata or {}),
+                # stripe 15 stopped making StripeObject a dict subclass, so
+                # dict(...) over a sub-object raises — to_dict() is the
+                # replacement.
+                "metadata": product.metadata.to_dict() if product.metadata else {},
                 "prices": [
                     {
                         "id": price.id,
                         "unit_amount": price.unit_amount,
                         "currency": price.currency,
-                        "recurring": dict(price.recurring or {}),
+                        "recurring": price.recurring.to_dict() if price.recurring else {},
                     }
                     for price in prices.auto_paging_iter()
                 ],

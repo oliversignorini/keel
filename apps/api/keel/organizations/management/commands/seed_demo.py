@@ -17,6 +17,7 @@ no exception on the second run.
 
 from __future__ import annotations
 
+from importlib import import_module
 from typing import Any
 
 from django.apps import apps
@@ -104,8 +105,10 @@ def _seed_demo_widgets(organization: Organization, actor: User) -> int:
     if not apps.is_installed("keel.widgets"):
         return 0
 
-    from keel.widgets.models import Widget
-    from keel.widgets.services import create_widget
+    # Imported by name: the demo slice is optional (scripts/init.ts removes
+    # it), and a static import would fail the type check once it is gone.
+    Widget = import_module("keel.widgets.models").Widget
+    create_widget = import_module("keel.widgets.services").create_widget
 
     created_count = 0
     for index in range(1, DEMO_WIDGET_COUNT + 1):

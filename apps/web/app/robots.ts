@@ -12,7 +12,7 @@ import { isAppHost } from "@/lib/host";
  * `robots.txt` is served per-host, so a single static rule list no
  * longer covers both — the apex's `Disallow: /app/` never matched
  * anything on the app host to begin with, since the app host's visible
- * URLs dropped the /app segment (middleware.ts). The app host now gets
+ * URLs dropped the /app segment (proxy.ts). The app host now gets
  * its own, blanket `Disallow: /` — every page behind it requires a
  * session, so there is nothing on it a crawler should ever index.
  */

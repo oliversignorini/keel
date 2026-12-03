@@ -113,7 +113,7 @@ live in `docs/architecture.md` and `docs/diagrams/system.md`.
 
 ## Quick start
 
-Prerequisites: Docker, Node 22+, pnpm 9+, Python 3.12+, and [`uv`](https://docs.astral.sh/uv/).
+Prerequisites: Docker, Node 26+, pnpm 12+, Python 3.14+, and [`uv`](https://docs.astral.sh/uv/).
 
 ```bash
 pnpm install

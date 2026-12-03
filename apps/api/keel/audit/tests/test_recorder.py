@@ -57,29 +57,24 @@ def test_audit_row_rolls_back_with_the_effect_it_records() -> None:
 
 
 def test_audited_service_records_the_impersonator(django_capture_on_commit_callbacks) -> None:
-    """Proves the recorder's impersonator handling against a service the
-    impersonation restrictions don't cover — widget CRUD isn't one of the
-    four restricted actions, so an impersonated session performing it
-    must still be recorded: every AuditLog row written under an
-    impersonated session carries the impersonator."""
-    from keel.widgets import services as widget_services
-    from keel.widgets.models import Widget
+    """Every AuditLog row written under an impersonated session carries the
+    impersonator: the ``@audited`` wrapper picks the kwarg up whatever the
+    wrapped function does with it."""
+    from keel.core.audit import audited
 
-    org = _org()
+    @audited("test.impersonated_action")
+    def _do_something(*, actor: User, impersonator: User | None = None) -> None:
+        return None
+
     actor = User.objects.create_user(email="actor3@example.com", password="s3cret-pass")
     staff = User.objects.create_user(
         email="staff@example.com", password="s3cret-pass", is_staff=True
     )
-    widget = Widget.objects.create(
-        organization=org, name="Old name", description="", status="active", created_by=actor
-    )
 
     with django_capture_on_commit_callbacks(execute=True):
-        widget_services.update_widget(
-            widget=widget, actor=actor, impersonator=staff, name="New name"
-        )
+        _do_something(actor=actor, impersonator=staff)
 
-    row = AuditLog.objects.get(action="widget.updated", target_id=str(widget.pk))
+    row = AuditLog.objects.get(action="test.impersonated_action")
     assert row.actor_id == actor.pk
     assert row.impersonator_id == staff.pk
 
@@ -89,58 +84,22 @@ def test_created_rows_carry_the_actor(django_capture_on_commit_callbacks) -> Non
     ``created_by``/``invited_by`` model field it lands in — ``@audited``
     reads ``kwargs["actor"]``, so a mismatched parameter name writes the
     row with ``actor=NULL`` and the audit trail can't say who did it."""
-    from keel.widgets import services as widget_services
-
     owner = User.objects.create_user(email="creator@example.com", password="s3cret-pass")
 
     with django_capture_on_commit_callbacks(execute=True):
         org = services.create_organization(name="Created Co", slug="created-co", actor=owner)
-        widget = widget_services.create_widget(
-            organization=org, name="A widget", description="", status="active", actor=owner
-        )
 
     org_row = AuditLog.objects.get(action="organization.created", target_id=str(org.pk))
     assert org_row.actor_id == owner.pk
     assert org_row.organization_id == org.pk
 
-    widget_row = AuditLog.objects.get(action="widget.created", target_id=str(widget.pk))
-    assert widget_row.actor_id == owner.pk
-    assert widget_row.organization_id == org.pk
-
-
-def test_deleted_rows_name_the_target_and_its_organization(
-    django_capture_on_commit_callbacks,
-) -> None:
-    """A delete service returning ``None`` leaves ``@audited`` with no
-    target: ``target_type``/``target_id`` blank and ``organization``
-    null, so the row says nothing about *what* was deleted. The deleted
-    row is returned instead, pk intact."""
-    from keel.widgets import services as widget_services
-    from keel.widgets.models import Widget
-
-    org = _org()
-    actor = User.objects.create_user(email="deleter@example.com", password="s3cret-pass")
-    widget = Widget.objects.create(
-        organization=org, name="Doomed", description="", status="active", created_by=actor
-    )
-    widget_pk = widget.pk
-
-    with django_capture_on_commit_callbacks(execute=True):
-        widget_services.delete_widget(widget=widget, actor=actor)
-
-    assert not Widget.objects.filter(pk=widget_pk).exists()
-    row = AuditLog.objects.get(action="widget.deleted")
-    assert row.target_type == "Widget"
-    assert row.target_id == str(widget_pk)
-    assert row.organization_id == org.pk
-    assert row.actor_id == actor.pk
-
 
 def test_removed_membership_rows_name_the_membership_and_its_organization(
     django_capture_on_commit_callbacks,
 ) -> None:
-    """The same gap as ``delete_widget``'s, for the other delete service
-    in the codebase that used to return ``None``."""
+    """A delete service returning ``None`` leaves ``@audited`` with no
+    target, so the row says nothing about *what* was deleted. The removed
+    row is returned instead, pk intact."""
     from keel.organizations.models import Membership
 
     owner = User.objects.create_user(email="owner-rm@example.com", password="s3cret-pass")

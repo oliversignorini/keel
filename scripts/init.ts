@@ -837,7 +837,9 @@ function removeMarketingSite(): void {
   if (pkg.scripts?.typecheck) {
     pkg.scripts.typecheck = pkg.scripts.typecheck.replace(/pnpm run content:build\s*&&\s*/, "");
   }
-  delete pkg.scripts?.["content:build"];
+  // A no-op, not a delete: `test`, the root `bootstrap` and two CI steps
+  // call this script by name and fail with "Missing script" once it is gone.
+  if (pkg.scripts?.["content:build"]) pkg.scripts["content:build"] = 'node -e ""';
   writeText(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
 
   // next.config.ts: drop the withContentCollections(...) wrapper. It sits
@@ -850,34 +852,19 @@ function removeMarketingSite(): void {
     nextConfigPath,
     `import { withContentCollections } from "@content-collections/next";\n`,
   );
-  removeSnippet(
-    nextConfigPath,
-    [
-      `// Wires apps/web/content-collections.ts into the Next.js build (phase-7.md`,
-      `// 7.4). Removing the marketing route group (PRD §8 Phase 9) means dropping`,
-      `// this wrapper too — see docs/marketing-removal.md.`,
-      `//`,
-      `// withContentCollections returns a config object with several of`,
-      `// nextConfig's own keys silently absent rather than merged through —`,
-      `// verified directly: \`headers\` and \`skipTrailingSlashRedirect\` are both`,
-      `// \`undefined\` on its return value even when present on the object passed`,
-      `// in. Whatever it does internally, it isn't a full-config passthrough, so`,
-      `// those two are re-applied explicitly afterward rather than trusted to`,
-      `// have survived.`,
-      ``,
-    ].join("\n"),
-  );
-  replaceSnippet(
-    nextConfigPath,
-    [
-      `const configWithContentCollections: NextConfig = {`,
-      `  ...withContentCollections(nextConfig),`,
-      `  headers: nextConfig.headers,`,
-      `  skipTrailingSlashRedirect: nextConfig.skipTrailingSlashRedirect,`,
-      `};`,
-    ].join("\n"),
-    `const configWithContentCollections: NextConfig = nextConfig;`,
-  );
+  // By pattern, not by exact text: the comment above the wrapper has been
+  // reworded more than once, and a snippet that no longer matched left the
+  // call behind with its import gone (a type error in every new project).
+  if (exists(nextConfigPath)) {
+    const collapsed = readText(nextConfigPath)
+      .replace(/\/\/ Wires apps\/web\/content-collections\.ts[\s\S]*?(?=const loadConfig)/, "")
+      .replace("withContentCollections(nextConfig)", "nextConfig");
+    if (collapsed.includes("withContentCollections"))
+      throw new Error(
+        "next.config.ts still uses withContentCollections; update removeMarketingSite.",
+      );
+    writeText(nextConfigPath, collapsed);
+  }
 
   // tsconfig.json / vitest.config.ts: drop the content-collections alias.
   const tsconfigPath = path.join(web, "tsconfig.json");
@@ -1188,79 +1175,8 @@ function handleDemoSlice(config: Config): void {
   const a11ySpecPath = path.join(webDir, "e2e", "app-accessibility.spec.ts");
   removeSnippet(a11ySpecPath, `      \`/\${${config.tenantNoun}.slug}/widgets\`,\n`);
 
-  // audit/tests/test_recorder.py's impersonator test used the demo
-  // resource's own service as a stand-in "some audited service" — the one
-  // real cross-app import onto the demo slice that isn't a comment or a
-  // string literal (mypy catches it; grep for "widget" doesn't, since it
-  // doesn't distinguish an import from a docstring mention). Replaced with
-  // a self-contained audited function defined in the test itself, which
-  // is arguably the better test anyway: it stops a core infrastructure
-  // test depending on the one app `init` might have just deleted.
-  const recorderTestPath = path.join(
-    REPO_ROOT,
-    "apps",
-    "api",
-    config.name,
-    "audit",
-    "tests",
-    "test_recorder.py",
-  );
-  replaceSnippet(
-    recorderTestPath,
-    [
-      `def test_audited_service_records_the_impersonator(django_capture_on_commit_callbacks) -> None:`,
-      `    """Proves the recorder's impersonator handling against a service the`,
-      `    PRD §6 restrictions don't cover — widget`,
-      `    CRUD isn't one of the four restricted actions, so an impersonated`,
-      `    session performing it is exactly the case PRD §6 says must still be`,
-      `    recorded ("every subsequent AuditLog row carries impersonator")."""`,
-      `    from ${config.name}.widgets import services as widget_services`,
-      `    from ${config.name}.widgets.models import Widget`,
-      ``,
-      `    ${config.tenantNoun} = _${config.tenantNoun}()`,
-      `    actor = User.objects.create_user(email="actor3@example.com", password="s3cret-pass")`,
-      `    staff = User.objects.create_user(`,
-      `        email="staff@example.com", password="s3cret-pass", is_staff=True`,
-      `    )`,
-      `    widget = Widget.objects.create(`,
-      `        ${config.tenantNoun}=${config.tenantNoun}, name="Old name", description="", status="active", created_by=actor`,
-      `    )`,
-      ``,
-      `    with django_capture_on_commit_callbacks(execute=True):`,
-      `        widget_services.update_widget(`,
-      `            widget=widget, actor=actor, impersonator=staff, name="New name"`,
-      `        )`,
-      ``,
-      `    row = AuditLog.objects.get(action="widget.updated", target_id=str(widget.pk))`,
-      `    assert row.actor_id == actor.pk`,
-      `    assert row.impersonator_id == staff.pk`,
-    ].join("\n"),
-    [
-      `def test_audited_service_records_the_impersonator(django_capture_on_commit_callbacks) -> None:`,
-      `    """Proves the recorder's impersonator handling (docs/plans/phase-8.md`,
-      `    8.1) generically: any @audited function has its impersonator kwarg`,
-      `    picked up by the wrapper (${config.name}/core/audit.py), independent of`,
-      `    whether the wrapped function's own signature does anything with it."""`,
-      `    from ${config.name}.core.audit import audited`,
-      ``,
-      `    @audited("test.impersonated_action")`,
-      `    def _do_something(*, actor: User, impersonator: User | None = None) -> None:`,
-      `        return None`,
-      ``,
-      `    actor = User.objects.create_user(email="actor3@example.com", password="s3cret-pass")`,
-      `    staff = User.objects.create_user(`,
-      `        email="staff@example.com", password="s3cret-pass", is_staff=True`,
-      `    )`,
-      ``,
-      `    with django_capture_on_commit_callbacks(execute=True):`,
-      `        _do_something(actor=actor, impersonator=staff)`,
-      ``,
-      `    row = AuditLog.objects.get(action="test.impersonated_action")`,
-      `    assert row.actor_id == actor.pk`,
-      `    assert row.impersonator_id == staff.pk`,
-    ].join("\n"),
-    { required: true },
-  );
+  // No Python outside the slice imports it: its audit and seed tests live in
+  // widgets/tests/, and seed_demo imports it by name behind apps.is_installed.
 
   // --- The reference-slice code itself ---------------------------------
   if (config.demoSlice === "delete") {
@@ -1583,6 +1499,9 @@ function regenerate(config: Config): void {
   // test suite silently depends on" finding) — not committed, so a fresh
   // instantiation needs it built once, same as any other fresh clone.
   run("pnpm", ["--filter", `@${config.name}/emails`, "build"], REPO_ROOT);
+  // The removals above delete or edit files the lint baseline lists; an
+  // entry that no longer matches anything fails `eslint .`.
+  run("pnpm", ["--filter", "web", "exec", "eslint", ".", "--prune-suppressions"], REPO_ROOT);
   try {
     run("pnpm", ["exec", "prettier", "--write", "."], REPO_ROOT);
   } catch {

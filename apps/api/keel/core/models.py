@@ -43,7 +43,7 @@ class TimestampedModel(models.Model):
 
 
 class OrgScopedQuerySet(models.QuerySet):
-    def for_organization(self, organization: models.Model) -> "OrgScopedQuerySet":
+    def for_organization(self, organization: models.Model) -> OrgScopedQuerySet:
         return self.filter(organization=organization)
 
 

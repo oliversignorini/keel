@@ -67,7 +67,7 @@ export default function InvitePage() {
         return;
       }
 
-      let currentEmail: string | null = null;
+      let currentEmail: string | null;
       try {
         const session = await authGetSession();
         currentEmail = session.status === 200 ? (session.data.data?.user?.email ?? null) : null;
