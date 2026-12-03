@@ -850,34 +850,19 @@ function removeMarketingSite(): void {
     nextConfigPath,
     `import { withContentCollections } from "@content-collections/next";\n`,
   );
-  removeSnippet(
-    nextConfigPath,
-    [
-      `// Wires apps/web/content-collections.ts into the Next.js build (phase-7.md`,
-      `// 7.4). Removing the marketing route group (PRD §8 Phase 9) means dropping`,
-      `// this wrapper too — see docs/marketing-removal.md.`,
-      `//`,
-      `// withContentCollections returns a config object with several of`,
-      `// nextConfig's own keys silently absent rather than merged through —`,
-      `// verified directly: \`headers\` and \`skipTrailingSlashRedirect\` are both`,
-      `// \`undefined\` on its return value even when present on the object passed`,
-      `// in. Whatever it does internally, it isn't a full-config passthrough, so`,
-      `// those two are re-applied explicitly afterward rather than trusted to`,
-      `// have survived.`,
-      ``,
-    ].join("\n"),
-  );
-  replaceSnippet(
-    nextConfigPath,
-    [
-      `const configWithContentCollections: NextConfig = {`,
-      `  ...withContentCollections(nextConfig),`,
-      `  headers: nextConfig.headers,`,
-      `  skipTrailingSlashRedirect: nextConfig.skipTrailingSlashRedirect,`,
-      `};`,
-    ].join("\n"),
-    `const configWithContentCollections: NextConfig = nextConfig;`,
-  );
+  // By pattern, not by exact text: the comment above the wrapper has been
+  // reworded more than once, and a snippet that no longer matched left the
+  // call behind with its import gone (a type error in every new project).
+  if (exists(nextConfigPath)) {
+    const collapsed = readText(nextConfigPath)
+      .replace(/\/\/ Wires apps\/web\/content-collections\.ts[\s\S]*?(?=const loadConfig)/, "")
+      .replace("withContentCollections(nextConfig)", "nextConfig");
+    if (collapsed.includes("withContentCollections"))
+      throw new Error(
+        "next.config.ts still uses withContentCollections; update removeMarketingSite.",
+      );
+    writeText(nextConfigPath, collapsed);
+  }
 
   // tsconfig.json / vitest.config.ts: drop the content-collections alias.
   const tsconfigPath = path.join(web, "tsconfig.json");
@@ -1512,6 +1497,9 @@ function regenerate(config: Config): void {
   // test suite silently depends on" finding) — not committed, so a fresh
   // instantiation needs it built once, same as any other fresh clone.
   run("pnpm", ["--filter", `@${config.name}/emails`, "build"], REPO_ROOT);
+  // The removals above delete or edit files the lint baseline lists; an
+  // entry that no longer matches anything fails `eslint .`.
+  run("pnpm", ["--filter", "web", "exec", "eslint", ".", "--prune-suppressions"], REPO_ROOT);
   try {
     run("pnpm", ["exec", "prettier", "--write", "."], REPO_ROOT);
   } catch {
