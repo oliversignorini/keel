@@ -238,12 +238,13 @@ class TestAdjust:
         org = make_organization()
         actor = make_user()
         recorded = []
+        previous = audit_module._recorder  # the real writer, wired at app-ready
         audit_module.set_recorder(recorded.append)
         try:
             with db_transaction.atomic():
                 credits.adjust(org, 5, reason="goodwill credit", actor=actor)
         finally:
-            audit_module.set_recorder(audit_module._default_recorder)
+            audit_module.set_recorder(previous)
 
         assert len(recorded) == 1
         record = recorded[0]

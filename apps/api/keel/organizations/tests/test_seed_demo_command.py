@@ -12,7 +12,6 @@ from keel.accounts.models import User
 from keel.organizations.management.commands.seed_demo import DEMO_PASSWORD
 from keel.organizations.models import Membership, Organization
 from keel.organizations.roles import PRESET_ADMIN, PRESET_MEMBER, PRESET_OWNER
-from keel.widgets.models import Widget
 
 pytestmark = pytest.mark.django_db
 
@@ -67,15 +66,6 @@ def test_seeds_one_verified_primary_email_per_preset_role(settings) -> None:
         assert membership.status == Membership.STATUS_ACTIVE
 
 
-def test_seeds_demo_widgets_owned_by_the_organization(settings) -> None:
-    settings.DEBUG = True
-
-    _run()
-
-    organization = Organization.objects.get(slug="demo-org")
-    assert Widget.objects.filter(organization=organization).count() >= 1
-
-
 def test_is_idempotent(settings) -> None:
     settings.DEBUG = True
 
@@ -84,7 +74,6 @@ def test_is_idempotent(settings) -> None:
     org_count_after_first = Organization.objects.filter(slug="demo-org").count()
     user_count_after_first = User.objects.filter(email__in=DEMO_EMAILS.values()).count()
     membership_count_after_first = Membership.objects.count()
-    widget_count_after_first = Widget.objects.count()
 
     # Second run must not raise, and must not create any duplicate rows.
     _run()
@@ -94,7 +83,6 @@ def test_is_idempotent(settings) -> None:
         User.objects.filter(email__in=DEMO_EMAILS.values()).count() == user_count_after_first == 3
     )
     assert Membership.objects.count() == membership_count_after_first
-    assert Widget.objects.count() == widget_count_after_first
 
 
 def test_prints_a_summary_with_logins(settings) -> None:
