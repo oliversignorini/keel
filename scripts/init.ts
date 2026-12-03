@@ -837,7 +837,9 @@ function removeMarketingSite(): void {
   if (pkg.scripts?.typecheck) {
     pkg.scripts.typecheck = pkg.scripts.typecheck.replace(/pnpm run content:build\s*&&\s*/, "");
   }
-  delete pkg.scripts?.["content:build"];
+  // A no-op, not a delete: `test`, the root `bootstrap` and two CI steps
+  // call this script by name and fail with "Missing script" once it is gone.
+  if (pkg.scripts?.["content:build"]) pkg.scripts["content:build"] = 'node -e ""';
   writeText(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
 
   // next.config.ts: drop the withContentCollections(...) wrapper. It sits
