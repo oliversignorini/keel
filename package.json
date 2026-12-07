@@ -23,7 +23,7 @@
     "test:db": "pnpm --filter api test:db",
     "design:check": "npx --yes impeccable@4.1.0 detect --json apps/web/app apps/web/components packages/ui/src",
     "e2e:baseline": "node scripts/dev.mjs e2e e2e/accessibility.spec.ts e2e/auth-flows.spec.ts e2e/org-permissions.spec.ts e2e/cross-host-login.spec.ts",
-    "bootstrap": "pnpm install --frozen-lockfile && uv sync --frozen --directory apps/api && pnpm --filter @keel/emails build && pnpm --filter web content:build"
+    "bootstrap": "pnpm install --frozen-lockfile && uv sync --frozen --directory apps/api && pnpm --filter @keel/emails build && pnpm --filter web content:build && node scripts/dev.mjs env"
   },
   "devDependencies": {
     "prettier": "^3.9.10",
