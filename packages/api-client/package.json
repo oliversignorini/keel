@@ -10,7 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-query": "^5.108.5",
     "zod": "^4.6.7"
   },
   "peerDependencies": {
@@ -20,7 +20,7 @@
     "@keel/tsconfig": "workspace:*",
     "@types/react": "^19.3.3",
     "jsdom": "^31.0.1",
-    "orval": "^8.51.0",
+    "orval": "^8.52.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }
