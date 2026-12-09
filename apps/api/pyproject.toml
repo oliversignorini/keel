@@ -3,7 +3,7 @@ name = "keel-api"
 version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = [
-    "boto3>=1.44.17",
+    "boto3>=1.44.19",
     "celery>=5.7.0",
     "cryptography>=50.0.2",
     "django~=6.1",
@@ -14,7 +14,7 @@ dependencies = [
     # WSGI server for the `api` Railway service (.railway/railway.ts) — not
     # needed in dev, where `manage.py runserver` is the whole story.
     "gunicorn>=27.0.1",
-    "posthog>=8.7.2",
+    "posthog>=8.13.0",
     "psycopg[binary]>=3.3.9",
     "redis>=8.2.0",
     "requests>=2.34.2",
@@ -31,7 +31,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "bandit>=1.9.4",
-    "django-stubs>=6.1.2",
+    "django-stubs>=6.1.3",
     "factory-boy>=3.3.3",
     "import-linter>=2.17",
     "moto[s3]>=5.2.6",
