@@ -5,7 +5,7 @@ requires-python = ">=3.14"
 dependencies = [
     "boto3>=1.44.19",
     "celery>=5.7.0",
-    "cryptography>=50.0.2",
+    "cryptography>=51.0.1",
     "django~=6.1",
     "django-allauth[headless-spec,mfa,socialaccount]>=65.23.1",
     "django-cors-headers>=4.9.0",
