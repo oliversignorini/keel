@@ -69,12 +69,13 @@ def test_audited_records_with_actor_target_impersonator_metadata() -> None:
 
     from keel.core import audit as audit_module
 
+    previous = audit_module._recorder  # the real writer, wired at app-ready
     audit_module.set_recorder(recorded.append)
     try:
         with transaction.atomic():
             do_the_thing(actor="user-1", impersonator="admin-1", metadata={"note": "test"})
     finally:
-        audit_module.set_recorder(audit_module._default_recorder)
+        audit_module.set_recorder(previous)
 
     assert len(recorded) == 1
     record = recorded[0]
@@ -100,10 +101,11 @@ def test_audited_records_inline_not_deferred_to_commit() -> None:
 
     from keel.core import audit as audit_module
 
+    previous = audit_module._recorder  # the real writer, wired at app-ready
     audit_module.set_recorder(recorded.append)
     try:
         with transaction.atomic():
             do_the_thing(actor="user-1")
             assert len(recorded) == 1  # recorded inline, before the transaction commits
     finally:
-        audit_module.set_recorder(audit_module._default_recorder)
+        audit_module.set_recorder(previous)
