@@ -711,6 +711,20 @@ function deleteTemplateAuthoringDocs(): void {
   rmIfExists(path.join(REPO_ROOT, "docs", "marketing-removal.md"));
   rmIfExists(path.join(REPO_ROOT, "keel-prd.md"));
   rmIfExists(path.join(REPO_ROOT, ".github", "workflows", "template-ci.yml"));
+  // ci.yml calls it, and a call to a missing file makes all of ci.yml invalid.
+  const ciPath = path.join(REPO_ROOT, ".github", "workflows", "ci.yml");
+  removeSnippet(ciPath, "      - template-ci\n", { required: true });
+  removeSnippet(
+    ciPath,
+    [
+      `  template-ci:`,
+      `    if: startsWith(github.head_ref, 'dependabot/')`,
+      `    uses: ./.github/workflows/template-ci.yml`,
+      ``,
+      ``,
+    ].join("\n"),
+    { required: true },
+  );
 
   // Deliberately NOT deleted, and this is the place someone would think to
   // add them: `packages/cli` and `templates/`. They look like template

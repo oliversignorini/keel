@@ -1,7 +1,10 @@
 name: Security
 
 on:
+  # ci.yml calls this for Dependabot PRs, so a finding blocks their automerge.
+  workflow_call:
   push:
+    branches-ignore: ["dependabot/**"]
   schedule:
     # An advisory published on any other day of the week shouldn't have
     # to wait for someone to push before Keel notices it.
