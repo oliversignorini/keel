@@ -9,8 +9,8 @@ permissions:
   contents: read
 
 env:
-  PNPM_VERSION: "9.5.0"
-  NODE_VERSION: "22"
+  PNPM_VERSION: "12.25.1"
+  NODE_VERSION: "26"
 
 jobs:
   lint:
@@ -33,7 +33,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v7
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: apps/api/uv.lock
@@ -101,7 +101,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: pgvector/pgvector:pg17
+        image: pgvector/pgvector:pg19
         env:
           POSTGRES_DB: keel
           POSTGRES_USER: keel
@@ -130,7 +130,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v7
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: apps/api/uv.lock
@@ -282,7 +282,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: pgvector/pgvector:pg17
+        image: pgvector/pgvector:pg19
         env:
           POSTGRES_DB: keel
           POSTGRES_USER: keel
@@ -364,7 +364,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v7
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: apps/api/uv.lock
@@ -431,7 +431,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: pgvector/pgvector:pg17
+        image: pgvector/pgvector:pg19
         env:
           POSTGRES_DB: keel
           POSTGRES_USER: keel
@@ -450,7 +450,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v7
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: apps/api/uv.lock

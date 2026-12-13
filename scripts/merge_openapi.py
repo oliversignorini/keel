@@ -334,6 +334,15 @@ ALLAUTH_OPERATION_IDS: dict[tuple[str, str], str] = {
     ("post", "/_allauth/browser/v1/auth/provider/signup"): "authProviderSignup",
     ("post", "/_allauth/browser/v1/auth/provider/token"): "authProviderToken",
     ("post", "/_allauth/browser/v1/auth/reauthenticate"): "authReauthenticate",
+    ("post", "/_allauth/browser/v1/auth/reauthenticate/code/confirm"): (
+        "authReauthenticateCodeConfirm"
+    ),
+    ("post", "/_allauth/browser/v1/auth/reauthenticate/code/request"): (
+        "authReauthenticateCodeRequest"
+    ),
+    ("post", "/_allauth/browser/v1/auth/reauthenticate/code/resend"): (
+        "authReauthenticateCodeResend"
+    ),
     ("get", "/_allauth/browser/v1/auth/session"): "authGetSession",
     ("delete", "/_allauth/browser/v1/auth/session"): "authLogout",
     ("get", "/_allauth/browser/v1/auth/sessions"): "sessionsList",

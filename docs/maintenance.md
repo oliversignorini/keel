@@ -8,15 +8,15 @@ including a future agent working from `CLAUDE.md`.
 
 | Component  | Version this repo targets        | Where it's pinned                                                                                                                               |
 | ---------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Python     | 3.12+                            | `apps/api/pyproject.toml` `requires-python`, enforced at runtime by the floor check in `apps/api/config/settings/base.py`                       |
-| Django     | 6.0+ (currently resolves to 6.1) | `apps/api/pyproject.toml` (`django~=6.0`), enforced by the same floor check                                                                     |
-| Node.js    | 22+                              | root `package.json` `engines.node`                                                                                                              |
-| pnpm       | 9.5.0                            | root `package.json` `packageManager` (corepack-pinned)                                                                                          |
-| PostgreSQL | 17                               | `infra/compose.dev.yml` / `infra/compose.prod.yml` (`pgvector/pgvector:pg17`); see `docs/deploy-railway.md` for the hosted-provider equivalents |
-| Redis      | 7                                | `infra/compose.dev.yml` / `infra/compose.prod.yml` (`redis:7`)                                                                                  |
+| Python     | 3.14+                            | `apps/api/pyproject.toml` `requires-python`, enforced at runtime by the floor check in `apps/api/config/settings/base.py`                       |
+| Django     | 6.1+ (currently resolves to 6.1) | `apps/api/pyproject.toml` (`django~=6.1`), enforced by the same floor check                                                                     |
+| Node.js    | 26+                              | root `package.json` `engines.node`                                                                                                              |
+| pnpm       | 12.25.1                          | root `package.json` `packageManager`; the Docker images install it with `npm i -g` (node:26 dropped corepack)                                   |
+| PostgreSQL | 19                               | `infra/compose.dev.yml` / `infra/compose.prod.yml` (`pgvector/pgvector:pg19`); see `docs/deploy-railway.md` for the hosted-provider equivalents |
+| Redis      | 8                                | `infra/compose.dev.yml` / `infra/compose.prod.yml` (`redis:8`)                                                                                  |
 
-`~=6.0` on Django is deliberate: it floats within the 6.x series (picking
-up 6.1, 6.2, …) but will not silently jump to a 7.0 major, which is exactly
+`~=6.1` on Django is deliberate: it floats within the 6.x series (picking
+up 6.2, 6.3, …) but will not silently jump to a 7.0 major, which is exactly
 the boundary the upgrade checklist below exists for.
 
 ## Update cadence
@@ -89,5 +89,5 @@ logic than Django-version-specific logic:
 4. Run the Playwright suites (`apps/web/e2e/`,
    `playwright.cross-host.config.ts`) — the cross-host config specifically
    exercises the `app.lvh.me` / `lvh.me` / `api.lvh.me` cookie-sharing
-   behavior described in `docs/auth-flow.md`, which a Next.js middleware
+   behavior described in `docs/auth-flow.md`, which a Next.js proxy
    or routing change is the most likely thing to break silently.

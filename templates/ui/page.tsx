@@ -87,7 +87,7 @@ export default function __Resources__Page() {
   const createPerm = Perm.__RESOURCES___MANAGE;
   // keel:endif
 
-  const columns = useMemo<ColumnDef<__Resource__Out, unknown>[]>(
+  const columns = useMemo<ColumnDef<__Resource__Out>[]>(
     () => [
       // keel:insert columns
       ...(canManage
@@ -121,7 +121,7 @@ export default function __Resources__Page() {
                   </DropdownMenuContent>
                 </DropdownMenu>
               ),
-            } satisfies ColumnDef<__Resource__Out, unknown>,
+            } satisfies ColumnDef<__Resource__Out>,
           ]
         : []),
     ],

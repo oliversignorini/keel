@@ -110,7 +110,7 @@ sequenceDiagram
     participant D as api.lvh.me (Django, server-only)
 
     B->>N: fetch('/_allauth/browser/v1/auth/login', {credentials:'include'})<br/>Cookie: sessionid, csrftoken (same-origin, Domain=.lvh.me)
-    Note over N: middleware.ts rewrites /_allauth/* to<br/>/api/internal/allauth/[...path] (route.ts)
+    Note over N: proxy.ts rewrites /_allauth/* to<br/>/api/internal/allauth/[...path] (route.ts)
     N->>D: fetch(same body/headers, server-to-server)<br/>KEEL_API_INTERNAL_URL
     D-->>N: 200 + Set-Cookie: sessionid, csrftoken
     N-->>B: 200 + Set-Cookie relayed unchanged<br/>(each Set-Cookie header re-added individually)

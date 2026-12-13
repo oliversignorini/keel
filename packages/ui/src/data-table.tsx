@@ -1,15 +1,26 @@
 "use client";
 
 import {
-  type ColumnDef,
+  type ColumnDef as TanStackColumnDef,
+  type ColumnVisibilityState,
+  type RowData,
   type RowSelectionState,
   type SortingState,
-  type VisibilityState,
+  columnFilteringFeature,
+  columnVisibilityFeature,
+  createFilteredRowModel,
+  createSortedRowModel,
+  filterFn_includesString,
   flexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getSortedRowModel,
-  useReactTable,
+  globalFilteringFeature,
+  rowSelectionFeature,
+  rowSortingFeature,
+  sortFn_alphanumeric,
+  sortFn_basic,
+  sortFn_datetime,
+  sortFn_text,
+  tableFeatures,
+  useTable,
 } from "@tanstack/react-table";
 import { type ReactNode, useMemo, useState } from "react";
 import {
@@ -40,7 +51,32 @@ import {
   TableRow,
 } from "./components/ui/table";
 
-export type { ColumnDef } from "@tanstack/react-table";
+/** TanStack Table v9 makes features opt-in: only what is registered here
+ * exists on the table at runtime *and* in its types. These are the five
+ * `<DataTable>` renders controls for, plus the row-model slots and the
+ * named sort/filter functions a column's `"auto"` resolves against (v9
+ * resolves a string name only if it was registered). */
+const features = tableFeatures({
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  sortFns: {
+    alphanumeric: sortFn_alphanumeric,
+    basic: sortFn_basic,
+    datetime: sortFn_datetime,
+    text: sortFn_text,
+  },
+  columnFilteringFeature,
+  filteredRowModel: createFilteredRowModel(),
+  filterFns: { includesString: filterFn_includesString },
+  globalFilteringFeature,
+  columnVisibilityFeature,
+  rowSelectionFeature,
+});
+
+/** A column definition for `<DataTable>`. v9 added a leading feature-registry
+ * generic to `ColumnDef`; this binds it to the registry above so call sites
+ * keep writing `ColumnDef<MyRow>`. */
+export type ColumnDef<TData extends RowData> = TanStackColumnDef<typeof features, TData>;
 
 /** `<DataTable>` — TanStack Table wired for the shape every list page in
  * this project needs: sorting, filtering, column visibility, cursor pagination (the
@@ -62,7 +98,7 @@ export function DataTable<TData extends { id: string }>({
   isLoading,
   filterPlaceholder = "Filter…",
 }: {
-  columns: ColumnDef<TData, unknown>[];
+  columns: ColumnDef<TData>[];
   data: TData[];
   emptyState?: ReactNode;
   bulkActions?: (selectedIds: string[], clearSelection: () => void) => ReactNode;
@@ -75,10 +111,11 @@ export function DataTable<TData extends { id: string }>({
 }) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
   const [globalFilter, setGlobalFilter] = useState("");
 
-  const table = useReactTable({
+  const table = useTable({
+    features,
     data,
     columns,
     state: { sorting, rowSelection, columnVisibility, globalFilter },
@@ -87,9 +124,6 @@ export function DataTable<TData extends { id: string }>({
     onRowSelectionChange: setRowSelection,
     onColumnVisibilityChange: setColumnVisibility,
     onGlobalFilterChange: setGlobalFilter,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
     enableRowSelection: Boolean(bulkActions),
   });
 

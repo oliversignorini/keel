@@ -73,11 +73,11 @@ class Decision:
     details: dict[str, Any] | None = None
 
     @classmethod
-    def allow(cls) -> "Decision":
+    def allow(cls) -> Decision:
         return cls(allowed=True)
 
     @classmethod
-    def deny(cls, reason: str, details: dict[str, Any] | None = None) -> "Decision":
+    def deny(cls, reason: str, details: dict[str, Any] | None = None) -> Decision:
         return cls(allowed=False, reason=reason, details=details)
 
 
@@ -180,17 +180,17 @@ class GlobalResource:
         _global_resource_registry.append(cls)
 
 
-_global_resource_registry: list[type["GlobalResource"]] = []
+_global_resource_registry: list[type[GlobalResource]] = []
 
 
-def registered_global_resources() -> list[type["GlobalResource"]]:
+def registered_global_resources() -> list[type[GlobalResource]]:
     return list(_global_resource_registry)
 
 
-_scoped_resource_registry: list[type["OrgScopedResource"]] = []
+_scoped_resource_registry: list[type[OrgScopedResource]] = []
 
 
-def registered_scoped_resources() -> list[type["OrgScopedResource"]]:
+def registered_scoped_resources() -> list[type[OrgScopedResource]]:
     return list(_scoped_resource_registry)
 
 

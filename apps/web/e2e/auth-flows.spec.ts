@@ -152,5 +152,10 @@ test("password reset round-trips end to end via Mailpit", async ({ page, request
   await page.goto(`/reset-password/${encodeURIComponent(key)}`);
   await page.getByLabel("New password").fill(newPassword);
   await page.getByRole("button", { name: /set new password/i }).click();
-  await expect(page).toHaveURL(/\/app/);
+  // allauth signs the user in as part of the reset, so the page sends them
+  // to the app host — which, for a fresh signup with no organization,
+  // bounces straight back to the apex /onboarding
+  // (app/(app)/app/page.tsx). That is the settled URL; the app-host hop in
+  // between is transient, so asserting on it is a race.
+  await expect(page).toHaveURL(/\/onboarding$/);
 });

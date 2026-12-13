@@ -871,10 +871,7 @@ function removeMarketingSite(): void {
   // call behind with its import gone (a type error in every new project).
   if (exists(nextConfigPath)) {
     const collapsed = readText(nextConfigPath)
-      .replace(
-        /\/\/ Wires apps\/web\/content-collections\.ts[\s\S]*?(?=const configWithContentCollections)/,
-        "",
-      )
+      .replace(/\/\/ Wires apps\/web\/content-collections\.ts[\s\S]*?(?=const loadConfig)/, "")
       .replace("withContentCollections(nextConfig)", "nextConfig");
     if (collapsed.includes("withContentCollections"))
       throw new Error(

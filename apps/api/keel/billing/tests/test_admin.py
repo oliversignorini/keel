@@ -13,7 +13,7 @@ from keel.billing.tests.factories import make_organization, make_user
 pytestmark = pytest.mark.django_db
 
 
-def _staff_client() -> tuple[Client, "object"]:
+def _staff_client() -> tuple[Client, object]:
     operator = make_user()
     operator.is_staff = True
     operator.is_superuser = True
