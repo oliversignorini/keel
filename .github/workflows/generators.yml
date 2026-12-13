@@ -7,10 +7,10 @@ name: Generators
 # packages/cli/ — and the failure would then first appear in a downstream
 # project, months later. This job is what replaces the human review that
 # used to catch a non-conforming slice.
+#
+# ci.yml calls this on every PR and every push to master.
 on:
-  push:
-    branches: [master]
-  pull_request:
+  workflow_call:
 
 env:
   PNPM_VERSION: "9.5.0"
