@@ -3,7 +3,7 @@ name = "keel-api"
 version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = [
-    "boto3>=1.44.19",
+    "boto3>=1.44.23",
     "celery>=5.7.0",
     "cryptography>=50.0.2",
     "django~=6.1",
@@ -14,14 +14,14 @@ dependencies = [
     # WSGI server for the `api` Railway service (.railway/railway.ts) — not
     # needed in dev, where `manage.py runserver` is the whole story.
     "gunicorn>=27.0.1",
-    "posthog>=8.13.0",
+    "posthog>=8.16.0",
     "psycopg[binary]>=3.3.9",
     "redis>=8.2.0",
     "requests>=2.34.2",
-    "sentry-sdk>=3.0.2",
+    "sentry-sdk>=3.1.0",
     "stripe>=17.1.0",
     "uuid-utils>=1.3.0",
-    "uvicorn>=0.55.0",
+    "uvicorn>=0.56.0",
     # Serves collected static files (Django admin CSS/JS) in production —
     # apps/api/config/settings/prod.py wires WhiteNoiseMiddleware and
     # STORAGES. Not used in dev, where DEBUG=True serves them directly.
@@ -41,7 +41,7 @@ dev = [
     "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
     "pytest-django>=4.14.0",
-    "ruff>=0.17.6",
+    "ruff>=0.17.7",
 ]
 
 [tool.pytest.ini_options]
