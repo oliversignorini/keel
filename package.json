@@ -25,8 +25,8 @@
     "bootstrap": "pnpm install --frozen-lockfile && uv sync --frozen --directory apps/api && pnpm --filter @keel/emails build && pnpm --filter web content:build && node scripts/dev.mjs env"
   },
   "devDependencies": {
-    "prettier": "^3.10.1",
-    "railway": "^3.20.1",
-    "turbo": "^2.11.13"
+    "prettier": "^3.10.2",
+    "railway": "^3.21.0",
+    "turbo": "^2.11.14"
   }
 }
