@@ -129,7 +129,7 @@ worktrees never share containers, volumes or ports. Use these, not the raw
 
 | Command                    | What it does                                                                                                                     |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm bootstrap`           | Fresh checkout/worktree: install JS + Python deps, build email templates and content-collections (run once before anything else) |
+| `pnpm bootstrap`           | Fresh worktree: `pnpm bootstrap` (Orca runs it on create). Deps, emails, content-collections, slot `.env` files; safe to re-run. |
 | `pnpm env:up` / `env:down` | Start / destroy this slot's Postgres, Redis, Mailpit, MinIO (`infra/compose.dev.yml`, project `keel-s<slot>`)                    |
 | `pnpm env:reset`           | Fresh DB: down -v, up, build emails, migrate, `seed_demo`                                                                        |
 | `pnpm dev:slot`            | API, SSE stream, Celery worker and web on this slot's ports                                                                      |

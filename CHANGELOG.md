@@ -8,6 +8,8 @@ build.
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-14
+
 ### Phase 19 — Generators as the agent capability surface (ADR 0004)
 
 - **19.A** — `packages/cli` (`pnpm gen ...`), `templates/` as the source
@@ -24,6 +26,22 @@ build.
 - **19.C** — `--ui` frontend templates (list/detail/create pages,
   `fields-ui.ts`) so `pnpm gen resource --ui` provisions the Next.js
   route group too, and an `email` generator for transactional emails
+
+### Changed
+
+- Python 3.14, Node 26, pnpm 12, Next.js 16, TypeScript 6, ESLint 10, Stripe
+  17 and Sentry SDK 3 for Python, PostgreSQL 19 (pgvector image), plus minor
+  and patch updates.
+- `pnpm bootstrap` also writes the dev slot's `.env` files.
+- Dependabot minor and patch PRs merge only after every CI, generator,
+  security and `template-ci` check passes. `dependabot-ci.yml` is gone.
+- Dependabot version updates open against `beta`. A project made from this
+  template needs a `beta` branch, or should remove `target-branch` from
+  `.github/dependabot.yml`.
+
+### Fixed
+
+- Projects created by `init` pass their own type checks, tests and lint.
 
 ## [1.1.0] - 2026-11-09
 

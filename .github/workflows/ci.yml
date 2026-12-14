@@ -5,6 +5,9 @@ on:
     branches: [master]
   pull_request:
 
+permissions:
+  contents: read
+
 env:
   PNPM_VERSION: "12.25.1"
   NODE_VERSION: "26"
@@ -468,3 +471,50 @@ jobs:
             echo "::error::openapi.merged.json is stale — run scripts/merge_openapi.py and commit the result.";
             exit 1;
           }
+
+  # Called from here, not triggered on their own, so `automerge` can need them:
+  # `needs` only sees jobs in this workflow.
+  generators:
+    uses: ./.github/workflows/generators.yml
+
+  # Every other branch gets security.yml from its own push trigger.
+  security:
+    if: startsWith(github.head_ref, 'dependabot/')
+    uses: ./.github/workflows/security.yml
+
+  template-ci:
+    if: startsWith(github.head_ref, 'dependabot/')
+    uses: ./.github/workflows/template-ci.yml
+
+  # Dependabot minor/patch PRs merge themselves once every job above has passed.
+  # `needs` is the gate: a failed, cancelled, skipped or never-started job skips
+  # this one. Add every new job to the list; never add always() or !cancelled().
+  automerge:
+    needs:
+      - lint
+      - typecheck
+      - test-api
+      - test-web
+      - api-client-generation
+      - e2e
+      - contracts
+      - generators
+      - security
+      - template-ci
+    if: github.event_name == 'pull_request' && github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Only this job can write, and it never checks out or runs PR code.
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@v3
+      # --match-head-commit: refuse if the PR moved on after these checks ran.
+      - if: steps.meta.outputs.update-type != 'version-update:semver-major'
+        run: gh pr merge --squash --match-head-commit "$HEAD_SHA" "$PR_URL"
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

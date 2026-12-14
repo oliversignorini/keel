@@ -17,9 +17,12 @@ name: template-ci
 # so it triggers only when the init machinery itself changes — everything
 # else is already covered by CI on the un-instantiated template. The
 # pre-push hook layer is the every-push guard; workflow_dispatch covers
-# an on-demand run before a release.
+# an on-demand run before a release. ci.yml also calls it on every Dependabot
+# PR, so a failure here blocks their automerge.
 on:
+  workflow_call:
   push:
+    branches-ignore: ["dependabot/**"]
     paths:
       - scripts/init.ts
       - .github/workflows/template-ci.yml
@@ -131,6 +134,11 @@ jobs:
             echo "$hits"
             exit 1
           fi
+
+      - name: Assert ci.yml no longer calls the deleted template-ci.yml
+        run: |
+          test ! -e .github/workflows/template-ci.yml
+          ! grep -q "template-ci" .github/workflows/ci.yml
 
       - name: Assert the tenant noun rewrite is complete
         run: |
