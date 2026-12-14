@@ -246,8 +246,9 @@ pg_available_extensions: vector | 0.8.6
 CREATE EXTENSION -> vector | 0.8.6
 ```
 
-Image: `ghcr.io/railwayapp-templates/postgres-ssl:18`. Same extension
-version as dev's `pgvector/pgvector:pg17`. No template selection needed.
+Image: `ghcr.io/railwayapp-templates/postgres-ssl:18`. Dev runs
+`pgvector/pgvector:pg19`, one major ahead of what Railway provisions; the
+`vector` extension is there either way. No template selection needed.
 
 Nothing in Keel uses `pgvector` today; this matters only when something
 does.

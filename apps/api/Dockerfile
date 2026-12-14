@@ -14,10 +14,13 @@
 # tokens ({{VERIFY_URL}} etc.) left in place. Django substitutes per
 # recipient at send time and never invokes Node — see
 # keel/notifications/emails.py's module docstring.
-FROM node:22-slim AS emails
+FROM node:26-slim AS emails
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH
-RUN corepack enable
+# node:26-slim no longer ships corepack (Node 25 unbundled it), so pnpm
+# is installed directly — keep the version in step with package.json's
+# packageManager field.
+RUN npm install -g pnpm@12.25.1
 WORKDIR /repo
 
 # Every workspace manifest must be present before `pnpm install`, or the
@@ -37,7 +40,7 @@ COPY packages/emails packages/emails
 RUN pnpm --filter @keel/emails build
 
 # --- python deps -----------------------------------------------------------
-FROM python:3.12-slim AS builder
+FROM python:3.14-slim AS builder
 
 # uv is the project's dependency manager (uv.lock is the lockfile CI and
 # dev both use) — installing it via the pinned static binary avoids a pip
@@ -60,7 +63,7 @@ COPY apps/api/ ./
 RUN uv sync --frozen --no-dev
 
 # --- runtime ---------------------------------------------------------------
-FROM python:3.12-slim AS runtime
+FROM python:3.14-slim AS runtime
 
 # libpq5 is psycopg[binary]'s runtime dependency; the [binary] extra
 # vendors its own libpq, but the base image still needs the shared libs

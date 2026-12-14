@@ -70,11 +70,15 @@ services:
       - redis
 
   postgres:
-    image: pgvector/pgvector:pg17
+    image: pgvector/pgvector:pg19
     restart: unless-stopped
     env_file: ../.env
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      # Postgres 18+ moved PGDATA into a major-version subdirectory, so the
+      # mount is the parent now: a volume at .../data is ignored and the
+      # container exits. An existing pg17 volume cannot be reused across
+      # this change — dump and restore, or `pnpm env:reset` in dev.
+      - postgres_data:/var/lib/postgresql
 
   redis:
     image: redis:8

@@ -55,7 +55,7 @@ And its wiring:
 
 ## What must NOT move with it
 
-`apps/web/lib/auth/route-guard.ts` and `apps/web/middleware.ts` never
+`apps/web/lib/auth/route-guard.ts` and `apps/web/proxy.ts` never
 special-case the marketing routes — they are already outside the
-middleware's `matcher`. Deleting the route group needs no middleware
+the proxy's `matcher`. Deleting the route group needs no proxy
 change.

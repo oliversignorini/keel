@@ -1,3 +1,34 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+# Transitive security pins, each clears Dependabot alerts the parent has not
+# bumped for: tinypool (via vitest); glob@10 (via
+# react-email); next>postcss (next pins an older one); toml (via remark-mdx-frontmatter). Drop an entry once the
+# parent ships a fixed range. pnpm 10 stopped reading the `pnpm` field in
+# package.json, so these live here now.
+overrides:
+  tinypool: "^2.1.2"
+  glob@10: "^10.5.0"
+  next>postcss: "^8.5.18"
+  toml: "^5.0.1"
+
+# pnpm 10 stopped running dependency build scripts unless they are listed
+# here, and refuses the install until the ignored ones are accounted for.
+# esbuild fetches its platform binary; core-js's script only prints a
+# funding banner.
+allowBuilds:
+  core-js: true
+  esbuild: true
+
+minimumReleaseAgeExclude:
+  - "@next/env@16.5.0"
+  - "@next/swc-darwin-arm64@16.5.0"
+  - "@next/swc-darwin-x64@16.5.0"
+  - "@next/swc-linux-arm64-gnu@16.5.0"
+  - "@next/swc-linux-arm64-musl@16.5.0"
+  - "@next/swc-linux-x64-gnu@16.5.0"
+  - "@next/swc-linux-x64-musl@16.5.0"
+  - "@next/swc-win32-arm64-msvc@16.5.0"
+  - "@next/swc-win32-x64-msvc@16.5.0"
+  - next@16.5.0

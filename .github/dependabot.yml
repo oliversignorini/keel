@@ -3,6 +3,7 @@ updates:
   # apps/api — uv.lock and pyproject.toml
   - package-ecosystem: "uv"
     directory: "/apps/api"
+    target-branch: "beta" # work lands on beta; the default branch only takes releases
     schedule:
       interval: "weekly"
     groups:
@@ -19,6 +20,7 @@ updates:
   # pnpm workspace root — apps/web, packages/*
   - package-ecosystem: "npm"
     directory: "/"
+    target-branch: "beta" # work lands on beta; the default branch only takes releases
     schedule:
       interval: "weekly"
     groups:
@@ -35,6 +37,7 @@ updates:
   # this repo's own workflows
   - package-ecosystem: "github-actions"
     directory: "/"
+    target-branch: "beta" # work lands on beta; the default branch only takes releases
     schedule:
       interval: "weekly"
     groups:
@@ -56,6 +59,7 @@ updates:
   # ecosystem.
   - package-ecosystem: "docker-compose"
     directory: "/infra"
+    target-branch: "beta" # work lands on beta; the default branch only takes releases
     schedule:
       interval: "weekly"
     groups:
