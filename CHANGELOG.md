@@ -8,6 +8,8 @@ build.
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-14
+
 ### Phase 19 — Generators as the agent capability surface (ADR 0004)
 
 - **19.A** — `packages/cli` (`pnpm gen ...`), `templates/` as the source
