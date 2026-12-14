@@ -15,7 +15,7 @@ dependencies = [
     # needed in dev, where `manage.py runserver` is the whole story.
     "gunicorn>=27.0.1",
     "posthog>=8.16.0",
-    "psycopg[binary]>=3.3.9",
+    "psycopg[binary]>=3.3.10",
     "redis>=8.2.0",
     "requests>=2.34.2",
     "sentry-sdk>=3.1.0",
