@@ -486,7 +486,7 @@ jobs:
     if: startsWith(github.head_ref, 'dependabot/')
     uses: ./.github/workflows/template-ci.yml
 
-  # Dependabot minor/patch PRs merge themselves once every job above has passed.
+  # Dependabot minor/patch PRs into beta merge themselves once every job above has passed.
   # `needs` is the gate: a failed, cancelled, skipped or never-started job skips
   # this one. Add every new job to the list; never add always() or !cancelled().
   automerge:
@@ -513,7 +513,12 @@ jobs:
         uses: dependabot/fetch-metadata@v3
       # --match-head-commit: refuse if the PR moved on after these checks ran.
       - if: steps.meta.outputs.update-type != 'version-update:semver-major'
-        run: gh pr merge --squash --match-head-commit "$HEAD_SHA" "$PR_URL"
+        # Only into beta, asked live: Dependabot can move a PR back to the default
+        # branch while the event still says beta. Only one commit: fetch-metadata
+        # reads just the first, which may be another bump's.
+        run: |
+          [ "$(gh pr view "$PR_URL" --json baseRefName,commits -q '"\(.baseRefName) \(.commits|length)"')" = "beta 1" ] || exit 0
+          gh pr merge --squash --match-head-commit "$HEAD_SHA" "$PR_URL"
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_URL: ${{ github.event.pull_request.html_url }}
