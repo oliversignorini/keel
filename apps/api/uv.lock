@@ -135,30 +135,30 @@ wheels = [
 
 [[package]]
 name = "boto3"
-version = "1.45.5"
+version = "1.45.8"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "botocore" },
     { name = "jmespath" },
     { name = "s3transfer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f7/ae/01dca337a56d8bd987b0c72e44774ab2614f00fb0cbb69f7feacefee9973/boto3-1.45.5.tar.gz", hash = "sha256:f1f254d8a83fcc177244188361172ebfc33a6de4b033523b9a233f8f73a722b8", size = 113997, upload-time = "2026-12-18T23:23:48.185Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c3/d0/c29821a6eef35c87803e4932df3d7f10865933a15b3abdf1ff1d5aa80209/boto3-1.45.8.tar.gz", hash = "sha256:0e86307c47e7306b8625554d3c611e5a13024864c7bca670dd25211f20977b22", size = 113996, upload-time = "2026-12-23T20:24:36.05Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/31/78/143cd0a9182a967fd55ba17441d4d34c681b4060bdab40c5f8d7f7053443/boto3-1.45.5-py3-none-any.whl", hash = "sha256:2c409a88c1da3402fbd6d0db87dc4bd77d0815b4ae95f9dc8a79cd7164900b82", size = 140978, upload-time = "2026-12-18T23:23:45.935Z" },
+    { url = "https://files.pythonhosted.org/packages/59/da/6d31c04e98e91797e29415fd1379e68b83f9c2d38ad26ed633af84658507/boto3-1.45.8-py3-none-any.whl", hash = "sha256:a431015e3ceb770c82c8742c43ab0371045576f36931ed9701698602d20dd974", size = 140982, upload-time = "2026-12-23T20:24:34.588Z" },
 ]
 
 [[package]]
 name = "botocore"
-version = "1.45.7"
+version = "1.45.10"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "jmespath" },
     { name = "python-dateutil" },
     { name = "urllib3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/92/6e/2829f26cecc60d84ccf83b3d2709187792734eeebe1e47ed02794adef93f/botocore-1.45.7.tar.gz", hash = "sha256:792a8b1e0bb8b8468be4f75520410ab484f39d17a735eff4ea3a1c84388da3e6", size = 18048847, upload-time = "2026-12-22T20:25:33.448Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d4/56/097072b339572c1cbc630dce2b4f28b19268a99980f05b5b097ab42054ec/botocore-1.45.10.tar.gz", hash = "sha256:1e7842e370a9a7fa865b633148d457942d06668a175fdf0d93bbaf52bf92ab1f", size = 18033884, upload-time = "2026-12-29T20:25:03.192Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b2/0f/368162ef0a7d09b22901f0b3b2a4038bbf3cc1db3080c5319915be72bf38/botocore-1.45.7-py3-none-any.whl", hash = "sha256:dd1e5b2b43fa5025d6e6ad326cec4abe18b5513e34716a41ae540597afaf6d75", size = 17738660, upload-time = "2026-12-22T20:25:30.712Z" },
+    { url = "https://files.pythonhosted.org/packages/31/6e/79166496fab2331d9e5fa06215fb2e09927eac1dd6c00e0451bdc1fa4966/botocore-1.45.10-py3-none-any.whl", hash = "sha256:67dfd98caae4a7ded91be14dfb1c162e520b51e557e6e4a5d755d131bb758a39", size = 17718951, upload-time = "2026-12-29T20:25:00.181Z" },
 ]
 
 [[package]]
@@ -668,7 +668,7 @@ wheels = [
 
 [[package]]
 name = "django-stubs"
-version = "6.1.3"
+version = "6.1.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "django" },
@@ -676,9 +676,9 @@ dependencies = [
     { name = "types-pyyaml" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ff/8b/7526386c0ee5be4a8bb12796347eb9b260941d03be63f53a6fb2b5a6dfd2/django_stubs-6.1.3.tar.gz", hash = "sha256:ee74a2ac567dcfb99a135cc5d9f092ce9a56266b8b58431e608be1211a42f7a3", size = 348653, upload-time = "2026-12-05T18:38:21.022Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0b/c4/da3118ea49eca82611b082d04661f4d207bd92e09b4a5ccc9d920c9acaba/django_stubs-6.1.4.tar.gz", hash = "sha256:e9ef202ef2307100f4c5fe3ff56bfe3b8b44d426ea2b74fb5f0556f011b14a49", size = 352255, upload-time = "2026-12-25T12:07:53.316Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/04/47/9da25128418f78b87bffc5559340391d4377a9e9de6b4177794306828d1a/django_stubs-6.1.3-py3-none-any.whl", hash = "sha256:e23bc1b9e700817d1f369bfea62016c55c1d9ad7bc9ba73d3a21fc2008797816", size = 572723, upload-time = "2026-12-05T18:38:19.722Z" },
+    { url = "https://files.pythonhosted.org/packages/3b/00/809fa568c1fadd5810fd5407d4494516d4d3339f5554995bec99882b46b8/django_stubs-6.1.4-py3-none-any.whl", hash = "sha256:0bc0e534b6d78ea94f63929664b231f12eb1915e36cf81a6ebfa9bcaad12b16f", size = 576364, upload-time = "2026-12-25T12:07:51.405Z" },
 ]
 
 [[package]]
@@ -895,7 +895,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "boto3", specifier = ">=1.45.5" },
+    { name = "boto3", specifier = ">=1.45.8" },
     { name = "celery", specifier = ">=5.7.0" },
     { name = "cryptography", specifier = ">=50.0.2" },
     { name = "django", specifier = "~=6.1" },
@@ -904,7 +904,7 @@ requires-dist = [
     { name = "django-environ", specifier = ">=0.14.0" },
     { name = "django-ninja", specifier = ">=1.8.0,<2" },
     { name = "gunicorn", specifier = ">=27.0.1" },
-    { name = "posthog", specifier = ">=8.19.1" },
+    { name = "posthog", specifier = ">=8.20.1" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.10" },
     { name = "redis", specifier = ">=8.2.1" },
     { name = "requests", specifier = ">=2.34.2" },
@@ -918,7 +918,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "bandit", specifier = ">=1.9.4" },
-    { name = "django-stubs", specifier = ">=6.1.3" },
+    { name = "django-stubs", specifier = ">=6.1.4" },
     { name = "factory-boy", specifier = ">=3.3.3" },
     { name = "import-linter", specifier = ">=2.18" },
     { name = "moto", extras = ["s3"], specifier = ">=5.2.7" },
@@ -1369,7 +1369,7 @@ wheels = [
 
 [[package]]
 name = "posthog"
-version = "8.19.1"
+version = "8.20.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "distro" },
@@ -1377,9 +1377,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "urllib3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/dc/35/49a72f46f82333c7080bf80638cc1a04b201e2a24ca9e6db1e7d4af40c65/posthog-8.19.1.tar.gz", hash = "sha256:5645fb10b8595dfec07f7e377adec08fe57a6436848ec4bea7a62658736be953", size = 609362, upload-time = "2026-12-18T23:26:23.599Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/36/74/cafed6cf92a885d1e607ab4a067068f815317c0cc413de988ed9811a4bd0/posthog-8.20.1.tar.gz", hash = "sha256:51ce0a671af16a80f0b99f03f86069df9b819adc5bb19dc56300162a4ff8dd37", size = 620755, upload-time = "2026-12-21T16:19:25.713Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/11/4a/f88856618770145e8230534884f4274e2f7836e2cc217dd1398a4a3c21b1/posthog-8.19.1-py3-none-any.whl", hash = "sha256:cdbe5aaef69435bc66ac3f1c7dec77d222d8a1d96b6c18ea83d4b84c8b28cae3", size = 693799, upload-time = "2026-12-18T23:26:21.765Z" },
+    { url = "https://files.pythonhosted.org/packages/1d/6c/9acd927d8eab63fe52f1fa00dbc2a258d4c66e7fc4e5c5c9ed305a277350/posthog-8.20.1-py3-none-any.whl", hash = "sha256:683a0719f8d0933bf843db393a552f1466f05ff6ba60fb9b668dca15494ea0f5", size = 705365, upload-time = "2026-12-21T16:19:24.206Z" },
 ]
 
 [[package]]
